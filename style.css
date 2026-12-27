@@ -243,3 +243,26 @@ p {
 .store .cover{position:relative;isolation:isolate;background:#1a203a}
 .store .cover:before{content:"";position:absolute;inset:-14%;background:center /cover url('./art/runes.webp');filter:blur(19px);opacity:.69;z-index:-1}
 .store .cover img{width:auto;height:100%;margin:auto;box-shadow:0 0 38px #0e152888}
+
+.upcoming, .upcoming:hover {
+  cursor: default;
+  transform: none;
+  box-shadow: 0 10px 24px #04091940;
+}
+.upcoming:hover::after { border-color: #fff2 }
+.upcoming .info { grid-template-columns: minmax(0,1fr) }
+.upcoming h2 { text-wrap: balance }
+.upcoming .cover { position: relative }
+.upcoming .cover img { object-fit: cover }
+.release {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border: 1px solid #ffda9088;
+  border-radius: 20px;
+  color: #ffe3a2;
+  background: #10172cee;
+  font-size: .85rem;
+  font-weight: 700;
+}

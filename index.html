@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Archipelago Games — каталог игр</title>
   <meta name="description" content="Играй в Маджонг, Шурупчики, Орбиту, Слово внутри и ТЯГУ в браузере или установи «Дуэль Рун» из RuStore.">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23131e36'/%3E%3Ccircle cx='41' cy='22' r='12' fill='%23ffbf6a'/%3E%3Cpath fill='%2356f0ca' d='M4 43 23 14 33 31 39 26 60 43ZM8 47Q19 43 32 47T56 47V51Q44 55 32 51T8 51Z'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -34,7 +34,7 @@
         </svg>
         <span lang="en">Archipelago <em>Games</em></span>
       </h1>
-      <span class="count"><svg aria-hidden="true"><use href="#pad"/></svg><span role="status" id="counter">6 игр</span></span>
+      <span class="count"><svg aria-hidden="true"><use href="#pad"/></svg><span role="status" id="counter">8 игр</span></span>
     </header>
     <div class="filters" role="group" aria-label="Жанры игр" hidden>
       <button type="button" data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#all"/></svg>Все</button>
@@ -42,6 +42,7 @@
       <button type="button" data-filter="words" aria-pressed="false"><svg aria-hidden="true"><use href="#words"/></svg>Слова</button>
       <button type="button" data-filter="race" aria-pressed="false"><svg aria-hidden="true"><use href="#race"/></svg>Гонки</button>
       <button type="button" data-filter="duel" aria-pressed="false"><svg aria-hidden="true"><use href="#duel"/></svg>Дуэли</button>
+      <button type="button" data-filter="soon" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Скоро</button>
     </div>
     <section class="grid" aria-label="Игры">
       <a class="game" href="https://playgama.com/sandbox/game/yzrxensp7gbkmd" data-game="mahjong" data-category="puzzle">
@@ -92,9 +93,25 @@
           <span class="cta"><svg aria-hidden="true"><use href="#download"/></svg> <span>Установить <span class="ru">в RuStore</span></span></span>
         </div>
       </a>
+      <article class="game upcoming" data-category="soon">
+        <div class="cover"><img src="./art/laguna.jpg" alt="" loading="lazy"></div>
+        <div class="info">
+          <h2>Подводное царство</h2>
+          <p>Три в ряд · Аквариумы</p>
+          <span class="release">Скоро</span>
+        </div>
+      </article>
+      <article class="game upcoming" data-category="soon">
+        <div class="cover"><img src="./art/manor.jpg" alt="" loading="lazy"></div>
+        <div class="info">
+          <h2>Тайны старого поместья</h2>
+          <p>Детектив · Поиск предметов</p>
+          <span class="release">Скоро</span>
+        </div>
+      </article>
     </section>
   </main>
-  <script src="./filters.js"></script>
+  <script src="./filters.js?v=8"></script>
   <script src="./metrics.js?v=2"></script>
 </body>
 </html>

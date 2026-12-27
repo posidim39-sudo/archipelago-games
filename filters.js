@@ -1,7 +1,7 @@
 (() => {
       const filters = document.querySelector('.filters');
       const buttons = filters.querySelectorAll('button');
-      const games = document.querySelectorAll('a[data-game]');
+      const games = document.querySelectorAll('.game[data-category]');
       const counter = document.getElementById('counter');
       filters.addEventListener('click', event => {
         const button = event.target.closest('button[data-filter]');
