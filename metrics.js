@@ -9,13 +9,16 @@
    else if(/(^|\.)(vk\.com|vk\.ru)$/.test(h))source='vk';
    else if(/(^|\.)t\.me$/.test(h))source='telegram';
  }
+ // Count anonymously. Never delay navigation or include the referring URL.
+ const primary='https://cu082510.tw1.ru/ag-events-v1.php';
+ const fallback='https://archipelago-games.ivorydaffodil128.chatgpt.site/event';
  function count(id){
-   const body=source+'/'+id;
+   if(params.get('src')==='test')return;
+   const options={method:'POST',mode:'cors',credentials:'omit',
+     referrerPolicy:'no-referrer',keepalive:true,body:source+'/'+id};
+   const backup=()=>fetch(fallback,options).catch(()=>{});
    try{
-     fetch('https://archipelago-games.ivorydaffodil128.chatgpt.site/event',{
-       method:'POST',mode:'cors',credentials:'omit',
-       referrerPolicy:'no-referrer',keepalive:true,body
-     }).catch(()=>{});
+     fetch(primary,options).then(r=>{if(r.status!==204)backup()},backup).catch(()=>{});
    }catch{}
  }
  function seen(){
