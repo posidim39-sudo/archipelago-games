@@ -12,9 +12,21 @@
   <style>
     .routes .info {display:block;padding:14px 16px;margin:0}
     .routes p {margin-top:3px}
-    .routes .actions {display:flex;gap:8px;margin-top:auto;padding:0 16px 16px;flex-wrap:wrap}
-    .actions a {flex:1 1 110px;grid-area:auto;margin:0;min-height:46px;padding:9px 6px;font-size:.93rem;text-decoration:none}
-    .actions .alt {background:#374565;color:#eff6ff;box-shadow:none}
+    .launch-help {margin:14px 0;color:#d3def2;font-size:.94rem;line-height:1.45}
+    .launch-help strong {color:#c0dbff}
+    .routes .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:0 16px 16px}
+    .actions a {grid-area:auto;margin:0;min-width:0;min-height:46px;padding:9px 4px;gap:5px;font-size:.92rem;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+    .actions .browser {background:#c0dbff;color:#092737}
+    .actions .alt {grid-column:1/-1;background:#374565;color:#eff6ff;box-shadow:none}
+    @media (max-width:680px) {
+      .routes .actions {padding:0 10px 12px;gap:6px}
+      .actions a {font-size:.87rem}
+      .actions a svg {display:none}
+      .launch-help {margin:10px 0;font-size:.87rem}
+    }
+    @media (max-width:480px) {
+      .grid {grid-template-columns:minmax(0,1fr)}
+    }
     .actions a:focus-visible {outline:2px solid #ffbc69;outline-offset:2px}
     .routes .cover img {object-fit:cover}
     .routes .cover:focus-visible {outline:3px solid #ffbc69;outline-offset:-4px}
@@ -46,6 +58,7 @@
       </h1>
       <span class="count"><svg aria-hidden="true"><use href="#pad"/></svg><span role="status" id="counter">8 игр</span></span>
     </header>
+    <p class="launch-help">Если ВК не загружается, нажмите <strong>«В браузере»</strong>. Прогресс может отличаться.</p>
     <div class="filters" role="group" aria-label="Жанры игр" hidden>
       <button type="button" data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#all"/></svg>Все</button>
       <button type="button" data-filter="puzzle" aria-pressed="false"><svg aria-hidden="true"><use href="#puzzle"/></svg>Головоломки</button>
@@ -55,57 +68,62 @@
     </div>
     <section class="grid" aria-label="Игры">
       <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/app54997827" data-game="mahjong" aria-label="Маджонг в ВК"><img src="./art/mahjong.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
+        <a class="cover" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг в ВК"><img src="./art/mahjong.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
         <div class="info">
           <h2>Маджонг</h2>
           <p>Сады императора</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54997827" data-game="mahjong" aria-label="Маджонг — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54997827-17586b9fc504.pages-ac.vk-apps.ru/index.html" data-game="mahjong" aria-label="Маджонг — играть в браузере">В браузере</a>
           <a class="cta alt" href="https://playgama.com/sandbox/game/yzrxensp7gbkmd" data-game="mahjong" aria-label="Маджонг в Playgama">Playgama</a>
         </div>
       </article>
       <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/app54994492" data-game="screws" aria-label="Шурупчики в ВК"><img src="./art/screws.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
+        <a class="cover" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики в ВК"><img src="./art/screws.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
         <div class="info">
           <h2>Шурупчики</h2>
           <p>Мастерская винтов</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54994492" data-game="screws" aria-label="Шурупчики — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54994492-d1f4e99f2602.pages-ac.vk-apps.ru/index.html" data-game="screws" aria-label="Шурупчики — играть в браузере">В браузере</a>
           <a class="cta alt" href="https://playgama.com/sandbox/game/vdwdnrs42bjvwn" data-game="screws" aria-label="Шурупчики в Playgama">Playgama</a>
         </div>
       </article>
       <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/app54997838" data-game="orbita" aria-label="Орбита в ВК"><img src="./art/orbita.webp" width="1920" height="1080" alt=""></a>
+        <a class="cover" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита в ВК"><img src="./art/orbita.webp" width="1920" height="1080" alt=""></a>
         <div class="info">
           <h2>Орбита</h2>
           <p>Звёздные блоки</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54997838" data-game="orbita" aria-label="Орбита — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54997838-8e0c6a8e573f.pages-ac.vk-apps.ru/index.html" data-game="orbita" aria-label="Орбита — играть в браузере">В браузере</a>
           <a class="cta alt" href="https://playgama.com/sandbox/game/bzq4dutjy3t6il" data-game="orbita" aria-label="Орбита в Playgama">Playgama</a>
         </div>
       </article>
       <article class="game routes" data-category="words">
-        <a class="cover" href="https://vk.ru/app54997841" data-game="slovo" aria-label="Слово внутри в ВК"><img src="./art/slovo.webp" width="1920" height="1080" alt="" loading="lazy"></a>
+        <a class="cover" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри в ВК"><img src="./art/slovo.webp" width="1920" height="1080" alt="" loading="lazy"></a>
         <div class="info">
           <h2>Слово внутри</h2>
           <p>Составляй слова</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54997841" data-game="slovo" aria-label="Слово внутри — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54997841-d1b3038df8c5.pages-ac.vk-apps.ru/index.html" data-game="slovo" aria-label="Слово внутри — играть в браузере">В браузере</a>
           <a class="cta alt" href="https://playgama.com/sandbox/game/wh7lvtmozuakla" data-game="slovo" aria-label="Слово внутри в Playgama">Playgama</a>
         </div>
       </article>
       <article class="game routes" data-category="race">
-        <a class="cover" href="https://vk.ru/app54997842" data-game="tyaga" aria-label="ТЯГА в ВК"><img src="./art/tyaga.webp" width="1920" height="1080" alt="" loading="lazy"></a>
+        <a class="cover" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА в ВК"><img src="./art/tyaga.webp" width="1920" height="1080" alt="" loading="lazy"></a>
         <div class="info">
           <h2>ТЯГА</h2>
           <p>Гонки</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54997842" data-game="tyaga" aria-label="ТЯГА — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54997842-c00d9511073f.pages-ac.vk-apps.ru/index.html" data-game="tyaga" aria-label="ТЯГА — играть в браузере">В браузере</a>
           <a class="cta alt" href="https://playgama.com/sandbox/game/od23jnl6vqsy72" data-game="tyaga" aria-label="ТЯГА в Playgama">Playgama</a>
         </div>
       </article>
@@ -118,25 +136,25 @@
         </div>
       </a>
       <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/app54997844" data-game="laguna" aria-label="Подводное царство в ВК"><img src="./art/laguna.jpg" alt="" loading="lazy"></a>
+        <a class="cover" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство в ВК"><img src="./art/laguna.jpg" alt="" loading="lazy"></a>
         <div class="info">
           <h2>Подводное царство</h2>
           <p>Три в ряд · Аквариумы</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54997844" data-game="laguna" aria-label="Подводное царство — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          
+          <a class="cta" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://prod-app54997844-6604e83f4d63.pages-ac.vk-apps.ru/index.html" data-game="laguna" aria-label="Подводное царство — играть в браузере">В браузере</a>
         </div>
       </article>
       <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/app54994448" data-game="manor" aria-label="Тайны старого поместья в ВК"><img src="./art/manor.jpg" alt="" loading="lazy"></a>
+        <a class="cover" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья в ВК"><img src="./art/manor.jpg" alt="" loading="lazy"></a>
         <div class="info">
           <h2>Тайны старого поместья</h2>
           <p>Детектив · Поиск предметов</p>
         </div>
         <div class="actions">
-          <a class="cta" href="https://vk.ru/app54994448" data-game="manor" aria-label="Тайны старого поместья — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          
+          <a class="cta" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="https://cu082510.tw1.ru/games/manor-vk/" data-game="manor" aria-label="Тайны старого поместья — играть в браузере">В браузере</a>
         </div>
       </article>
     </section>
