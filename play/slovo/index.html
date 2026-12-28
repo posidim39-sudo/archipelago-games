@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><head><link rel="icon" type="image/png" href="tab.png"><meta charset="utf-8"><link rel="preload" as="script" href="icons.js"><link rel="preload" as="script" href="levels.js"><link rel="preload" as="script" href="land.js"><link rel="preload" as="script" href="game.js"><script>
+(function(){
+function failure(gpu) {
+ if (document.getElementById('ag-fail')) return;
+ const box=document.createElement('div');box.id='ag-fail';box.setAttribute('role','alert');
+ box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#10172c;color:white;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;text-align:center;font:18px/1.4 system-ui';
+ box.textContent=gpu?'Для этой игры нужен WebGL 2. Попробуйте открыть ссылку в Chrome с аппаратным ускорением.':'Не все файлы игры загрузились. Проверьте соединение и попробуйте ещё раз.';
+ for(const [label,url] of [['Повторить',location.href],['Все игры','../../']]){
+ const a=document.createElement('a');a.textContent=label;a.href=url;a.style.cssText='padding:12px 22px;border-radius:14px;background:#67f3d0;color:#102034;font:bold 16px system-ui;text-decoration:none';box.appendChild(a)}
+ document.documentElement.appendChild(box)
+}
+window.addEventListener('error',function(e){if(e.target && e.target.tagName==='SCRIPT')failure(false);else if(/WebGL.*context|context.*WebGL/i.test(e.message||''))failure(true)},true);
+window.addEventListener('unhandledrejection',function(e){if(/WebGL.*context|context.*WebGL/i.test(String(e.reason)))failure(true)});
+})();
+</script><script src="platform.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Слово внутри · Тайны эрудита · 3.4</title><link rel="stylesheet" href="style.css"></head><body inert>
+<canvas id="view"></canvas><canvas id="life"></canvas>
+<main>
+<header><button id="menu" aria-label="Меню"></button><button id="gift" aria-label="Подарок дня"></button><div class="brand">СЛОВО ВНУТРИ<button id="quick">Блиц +5</button></div><button id="bank" aria-label="Магазин"><i id="currency"></i><b id="money"></b><span id="bag"></span></button></header>
+<section id="top"><h1 id="theme"></h1><div id="progress"></div><div id="bar"><div></div></div></section>
+<div id="puzzle"><div id="grid"></div></div>
+<button id="secret"></button>
+<section id="deck">
+<div id="hints"></div>
+<div id="clue"><button id="prev" aria-label="Назад"></button><div><small id="counter"></small><b id="question"></b></div><button id="next" aria-label="Дальше"></button></div>
+<div id="line"></div>
+<div id="keys"></div>
+<footer><button id="undo" aria-label="Стереть"></button><button id="submit">Проверить</button><button id="clear">Очистить</button></footer>
+</section>
+</main><div id="msg" role="status" hidden></div><dialog id="pop"></dialog>
+<script>
+(async()=>{
+ await gameVK.started
+ for(const file of ['icons','levels','land','game']){
+
+ await new Promise((ok,fail)=>{let s=document.createElement('script');s.src=file+'.js';s.onload=ok;s.onerror=fail;document.head.appendChild(s)})
+ }
+})()
+</script></body></html>

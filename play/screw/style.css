@@ -1,0 +1,22 @@
+
+*{box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#234a70,#08172c 80%);color:white;font-family:Arial,sans-serif;overflow:hidden}main{height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;place-items:center}main{position:relative}canvas{display:block;touch-action:none;outline:none}#shade{position:fixed;inset:0;background:#051427bf;display:grid;place-items:center;z-index:2}#shade[hidden]{display:none}section{width:min(360px,92vw);text-align:center;padding:24px 20px;background:linear-gradient(#2c5278,#162e50);border:2px solid #6189a9;border-radius:26px;box-shadow:0 10px 0 #07192f,0 30px 60px #03102280;max-height:92vh;max-height:92dvh;overflow:auto}h2{font-size:27px;margin:2px 0 12px}p{color:#d8eaff;line-height:1.45;margin:10px 0 18px;font-size:16px}button{background:#386289;color:white;border:1px solid #6791b7;border-radius:14px;padding:13px 10px;font:700 17px Arial;box-shadow:0 4px #0e223c;cursor:pointer;margin:6px 0;width:100%}button:active{transform:translateY(3px);box-shadow:none}.gold{color:#422908;background:linear-gradient(#ffe888,#ffb72b);border-color:#ffeb98;box-shadow:0 4px #b46412}.map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:15px 0}.map button{font-size:18px;padding:12px 0}.done{background:#138b78}.star{color:#ffdc63;font-size:44px;text-shadow:0 4px #aa5a0f;margin-bottom:12px}
+#hits{position:absolute;pointer-events:none}#hits button{touch-action:none;margin:0;padding:0;position:absolute;pointer-events:auto;background:transparent;box-shadow:none;border:0;border-radius:50%}#hits button:focus-visible{outline:3px solid white}
+#adStatus{position:fixed;inset:auto 0 8%;z-index:3;pointer-events:none;width:fit-content;margin:auto;padding:12px 20px;background:#102944;color:#ffde72;border:1px solid #6189a9;border-radius:16px;font-weight:bold}
+#recovery{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#112945}#recovery[hidden]{display:none}
+#recovery article{padding:18px;width:min(360px,94vw);max-height:94vh;overflow:auto;text-align:center}#recovery p{white-space:pre-line}
+#diag{font-size:15px;text-align:left;overflow-wrap:anywhere;white-space:pre-line}
+#events{font:13px/1.45 monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:#b9daf6}
+section:has(#screwStore) h2{position:relative}
+button.closeStore{position:absolute;top:-4px;right:0;width:38px;height:38px;margin:0;padding:0 0 3px;border-radius:50%;font:24px/1 Arial;box-shadow:none;background:#1a3b60;color:#d9ebff}
+#screwStore .purse{display:flex;gap:10px;justify-content:center;align-items:center;color:#ffdf75;background:#112c49;border-radius:20px;box-shadow:inset 0 3px #0b2038;padding:10px;font-size:19px}
+.purse i{display:block;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#fff69a,#eda024);border:2px solid #ffdc64;box-shadow:0 2px #b46412,inset 0 0 0 2px #d48710;transform:rotate(-25deg)}
+.purse i:after{content:"";display:block;width:4px;height:12px;background:#ae6617;border-radius:2px;margin:3px auto}
+#screwStore{padding-bottom:10px}
+#screwStore h3{margin:17px 0 4px;color:#b9daf6;font-size:14px}
+.shop-note:not(:empty){font-size:14px;line-height:1.35;margin-top:8px;color:#ffefb0}
+#screwStore button:not(.restore){display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:linear-gradient(#3f729f,#2b5780);padding:10px;font-size:16px;min-height:50px}
+#screwStore button b{flex-shrink:0;max-width:49%;overflow-wrap:anywhere;font-size:14px;padding:7px;border-radius:9px;color:#ffdf75;background:#143152;text-align:center;box-shadow:inset 0 2px #0f2743}
+#screwStore button:disabled{background:#244466;color:#c5d8ec;box-shadow:none;border-color:#457094;cursor:default}
+#screwStore button:disabled b{font-size:13px;color:#b5eddb}
+#screwStore button.restore{color:#d6eaff;font-size:14px;padding:10px 0;background:none;box-shadow:none;border:0;text-decoration:underline;margin:6px 0 0}
+@media(max-width:350px),(max-height:650px){section:has(#screwStore){padding:12px}#screwStore button:not(.restore){padding:6px 9px;margin:4px 0;min-height:44px;font-size:15px}#screwStore h3{margin-top:11px}}
