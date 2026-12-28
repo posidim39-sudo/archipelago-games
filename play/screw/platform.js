@@ -21,11 +21,13 @@ const screwVK=(()=>{
     if(!Number.isInteger(r.due)||r.due<0||r.due>3)return null;
     out.ads={due:r.due,saved:r.saved};continue
    }
-   if(!Array.isArray(r.done)||r.done.length>50||!r.done.every(i=>Number.isInteger(i)&&i>=0&&i<50)||!Number.isInteger(r.n)||r.n<0||r.n>=50||!Number.isSafeInteger(r.coins)||r.coins<0)return null;
+   if(!Array.isArray(r.done)||r.done.length>100||!r.done.every(i=>Number.isInteger(i)&&i>=0&&i<100)||!Number.isInteger(r.n)||r.n<0||r.n>100000100||!Number.isSafeInteger(r.coins)||r.coins<0)return null;
    let clean={saved:r.saved,done:[...new Set(r.done)],n:r.n,coins:r.coins};
    for(const k of ['en','sound','vibe','v2','v3','record'])if(typeof r[k]==='boolean')clean[k]=r[k];
    if(name==='race')for(const k of ['begin','finish','best'])if(Number.isFinite(r[k])&&r[k]>=0)clean[k]=r[k];
-   out[name]=clean
+   if(name==='normal'){if(r.v4&&typeof r.v4==='object'&&!Array.isArray(r.v4))clean.v4=r.v4;
+ if(Number.isSafeInteger(r.infinite)&&r.infinite>=0)clean.infinite=r.infinite}
+ out[name]=clean
   }
   return out
  }
@@ -88,3 +90,4 @@ const screwVK=(()=>{
  }
  return {boot,save,call,get paused(){return hidden||document.hidden},get available(){return available},get cloud(){return cloud},get saved(){return cloud||hasLocal}}
 })();
+

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><link rel="icon" type="image/jpeg" sizes="320x320" href="icon.jpg"><meta charset="utf-8"><link rel="preload" as="script" href="game.js"><script>
+<!doctype html><html lang="ru"><head><link rel="icon" type="image/jpeg" sizes="320x320" href="icon.jpg"><meta charset="utf-8"><link rel="preload" as="script" href="game.js?v=400"><script>
 (function(){
 function failure(gpu) {
  if (document.getElementById('ag-fail')) return;
@@ -12,7 +12,7 @@ function failure(gpu) {
 window.addEventListener('error',function(e){if(e.target && e.target.tagName==='SCRIPT')failure(false);else if(/WebGL.*context|context.*WebGL/i.test(e.message||''))failure(true)},true);
 window.addEventListener('unhandledrejection',function(e){if(/WebGL.*context|context.*WebGL/i.test(String(e.reason)))failure(true)});
 })();
-</script><script src="platform.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#10233e"><meta name="application-version" content="3.0.11"><title>Шурупчики</title><link rel="stylesheet" href="style.css"></head><body>
+</script><script src="platform.js?v=400"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#10233e"><meta name="application-version" content="4.0.0"><title>Шурупчики</title><link rel="stylesheet" href="style.css?v=400"></head><body>
 <div id="recovery" hidden><article role="status"><h2 id="retryTitle"></h2><p id="problem"></p><button class="gold" id="retry"></button><button id="guest" hidden></button></article></div>
 <noscript>Для игры включи JavaScript. / Enable JavaScript.</noscript>
 <main><canvas tabindex="0" aria-label="Шурупчики • Screw puzzle"></canvas><div id="hits"></div></main><div id="shade" hidden><section role="dialog" aria-modal="true"></section></div><div id="adStatus" role="status" hidden></div>
@@ -24,4 +24,4 @@ window.workshopStart={sessionOnly:false,begin(){},end(){document.getElementById(
  const retry=document.getElementById('retry');retry.textContent='Повторить';retry.onclick=()=>location.reload();
  document.getElementById('recovery').hidden=false
 }}
-</script><script src="game.js" onerror="workshopStart.fail()"></script></body></html>
+</script><script src="game.js?v=400" onerror="workshopStart.fail()"></script></body></html>
