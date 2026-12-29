@@ -156,6 +156,7 @@
         <div class="actions">
           <a class="cta" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
           <a class="cta browser" href="./play/manor/index.html" data-game="manor" aria-label="Тайны старого поместья — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.ai/play/wkiaror6j6hjqr" data-game="manor" aria-label="Тайны старого поместья в Playgama">Playgama</a>
         </div>
       </article>
     </section>
@@ -192,7 +193,7 @@
     };
     document.querySelectorAll('.actions a.alt').forEach(link => {
       const url = new URL(link.href);
-      if (url.origin !== 'https://playgama.com' || !/^\/sandbox\/game\/[a-z0-9]+$/i.test(url.pathname)) return;
+      if (url.href !== 'https://playgama.ai/play/wkiaror6j6hjqr' && (url.origin !== 'https://playgama.com' || !/^\/sandbox\/game\/[a-z0-9]+$/i.test(url.pathname))) return;
       link.addEventListener('click', e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         box.querySelector('h2').textContent = link.closest('article').querySelector('h2').textContent + ' · Playgama';
