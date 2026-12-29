@@ -2912,13 +2912,13 @@ function makeDrive(world,truck,type){
       +Math.max(0,m-mudMin)*(lock?0:.32)),8,h);
     // Low range and locked axles spread the load across every contact.
     // Even in this mode, tyre spin consumes a share of the wheel speed.
-    const cap=power*(low?4.7:light?12:10.4)*(gas<0 ? .58:1)*(lock ? .84:1)
+    const cap=(recovery?.phase==='tow'?.76:1)*power*(low?4.7:light?12:10.4)*(gas<0 ? .58:1)*(lock ? .84:1)
       *(1-(crawl ? .145:.32)*soft);
     const grip=1-(lock ? .28:.65)*m*m-(lock?0:.25)*(m-mudMin);
     const torque=(light?5.7:5.15)*(low?1.64:1)*(lock?1.14:1);
     const load=assisted?1:.73+.27*sat((m-.18)*2+d.depth*2);
     const traction=grip*(crawl ? 1 : 1-bog*(assisted ? .58:.74));
-    const push=driveForce*torque*load*gas*traction*sat((cap-Math.sign(gas)*v)/(cap*.45));
+    const push=(recovery?.phase==='tow'&&!crawl?.86:1)*driveForce*torque*load*gas*traction*sat((cap-Math.sign(gas)*v)/(cap*.45));
     // Ploughing through mud costs force even at speed. This slows a running
     // start continuously before sinkage and static resistance can stop it.
     const soil=crawl ? .055 : assisted ? .55 : 1;
@@ -3205,7 +3205,7 @@ function select(){
  $('stats').innerHTML=[[tr('Мощность','Power'),c.power],[tr('Сцепление','Traction'),c.grip],[tr('Масса','Mass'),c.mass]].map(([label,v])=>'<div>'+label+'<i style="--val:'+clamp((v-.52)*136,14,100)+'%"></i></div>').join('');
  $('go').textContent=!lobby&&!freeDrive&&!finished&&choice===level&&model===car?tr('Начать заново','Restart trip'):tr('Начать рейс   →','Start trip   →');
  $('ht').textContent=tr('Как играть','How to play');
- $('instructions').textContent=tr('Проезжай через жёлтые ворота по порядку. У последних ворот остановись. ◀ и ▶ поворачивают колёса. ▲ газ, ▼ задний ход, ■ тормоз. В грязи включи пониженную и блокировку. Поверни к дереву, нажми «Лебёдка» и держи «Тянуть». Свайп вращает камеру. Меню и эвакуация (+10 с) доступны на паузе.','Pass the amber gates in order and stop at the last one. Steer with ◀ and ▶. Use ▲ forward, ▼ reverse, ■ brake. In mud use low range and differential lock. Face a tree, tap Winch and hold Pull. Drag to orbit. Open the menu to recover (+10s).');progressUI();signalMenu();shopLabels()
+ $('instructions').textContent=tr('Проезжай через жёлтые ворота по порядку. У последних ворот остановись. ◀ и ▶ поворачивают колёса. ▲ газ, ▼ задний ход, ■ тормоз. В грязи включи пониженную и блокировку. Поверни к дереву, нажми «Лебёдка» и держи «Тянуть». Свайп вращает камеру. Меню и эвакуация (+10 с) доступны на паузе.','Pass the amber gates in order and stop at the last one. Steer with ◀ and ▶. Use ▲ forward, ▼ reverse, ■ brake. In mud use low range and differential lock. Face a tree, tap Winch and hold Pull. Drag to orbit. Open the menu to recover (+10s).');progressUI();signalMenu();recoveryMenu();callsGuide();shopLabels()
 }
 function pickCar(delta){model=(model+delta+cars.length)%cars.length;preview();select()}
 $('nextCar').onclick=()=>pickCar(1);$('prevCar').onclick=()=>pickCar(-1);
@@ -3213,7 +3213,9 @@ $('nextLoc').onclick=()=>{choice=(choice+1)%routes.length;select()};$('prevLoc')
 $('lang').onclick=()=>{lang=tr('en','ru');select();persist()};
 $('how').onclick=()=>$('manual').showModal();$('closeHelp').onclick=()=>$('manual').close();
 function openMenu(){
- if(paused||busy)return;drag=null;paused=true;keys={};Platform.play(false);rev();
+ if(paused||busy)return;drag=null;paused=true;
+ if(recovery?.phase==='pull')for(const line of recovery.lines)line.pointer=null;
+ keys={};Platform.play(false);rev();
  // A focus change can pause a new trip before the first rendered frame.
  $('loading').hidden=true;
  choice=finished?Math.min(level+1,routes.length-1):level;model=car;
@@ -3344,7 +3346,7 @@ function terrainFor(i,k){
  return {...t,a:11+v%10,f:.034+(v%9)*.002,phase:r.biome===2?1.54+.06*k:(1+v%31)*.17,bend:1.55+(v%4)*.39,bogA:35+v%19,bogB:-56+v%20,width:11+v%10,wet:.63+.08*r.difficulty,trees:Math.min(860,t.trees),ridge:.45+(v%9)*.25,relief:.7+.08*(v%6),weather:(r.biome===2?['clear','snow','dawn']:r.biome===1?['warm','overcast','sunset']:['dawn','rain','fog'])[k],landmark:['camp','radio','logs'][k]}
 }
 function setupLeg(){
- field=null;
+ field=null;recovery=null;
  routeTerrain[level]=freeDrive?originalTerrain[level]:terrainFor(level,leg);
  legKind=freeDrive?0:scenario(level,leg);hold=0;
  targets=level===0&&!freeDrive?[13,13,-19,88]:routes[level].targets.slice();
@@ -3353,8 +3355,10 @@ function setupLeg(){
   if(leg<partCounts[level]-1)targets=[61+a%12,22+(a*3)%17,-21-(a*5)%14,-53-(a*7)%17,-88];
   if(stageCode()[2]==='A')targets=[targets[0],targets[1],targets[2],28+a%10,88];
  }else if(!freeDrive&&leg<partCounts[level]-1)targets=[66-leg*5,28+leg*2,-19-leg*3,-59-leg*4,-90];
+ prepareRecoveryRoute();
 }
 function stopType(){
+ if(isRecoveryStop())return 10;
  if(freeDrive)return 0;
  if(level===0)return 2;
  if(stageCode())return 'GCDFUQSPAL'.indexOf(stageCode()[stage]);
@@ -3366,6 +3370,8 @@ function stopType(){
 }
 function taskName(){
  let j=stopType();
+ if(j===10)return recoveryTitle(rescueJobs[level]);
+ if(recovery?.phase==='tow'&&stage===4)return tr('Гараж','Garage');
  if(j===5)return tr('Настрой рацию','Tune radio');
  if(j===6)return tr('Ворота до 14 км/ч','Gate ≤ 14 km/h');
  if(j===7)return tr('Точная парковка','Precision stop');
@@ -3401,6 +3407,7 @@ function markStop(){
  if(loadBox.visible)loadBox.solid=addSolidBox(world,X,loadBox.position.y+.78,Z,1.05,1.56,1.91);
 }
 function legTitle(){
+ if(!freeDrive&&!leg&&rescueJobs[level])return recoveryTitle(rescueJobs[level]);
  if(stageCode()){
   const c=stageCode();
   if(c.includes('A'))return tr('Эвакуация людей','Rescue shuttle');
@@ -3465,6 +3472,11 @@ function arrival(dt,r){
  if(!steady)notify(r>radius?tr('Заедь в жёлтый круг','Enter the yellow circle'):tr('Удерживай тормоз','Hold the brake'),.28);
  else notify(taskName()+'  ·  '+Math.min(100,Math.floor(100*hold/need))+'%',.28);
  if(hold<need)return;
+ if(stop===4&&recovery?.phase==='tow'){
+  const pos=recovery.rig.root.position,goal=targets[4];
+  if(Math.hypot(pos.x-world.road(goal),pos.z-goal)>12.8){hold=0;notify(tr('Подтяни машину ближе к гаражу','Tow the car closer to the garage'),.65);return}
+  recovery.phase='done';
+ }
  if(stop===5){hold=0;tuneRadio();return}
  if(stop===8){
   hold=0;stage++;d.reset(targets[2]);angle=d.yaw;orbit=0;keys={};next();camera(1);
@@ -3998,6 +4010,598 @@ async function leaveResult(action){
   action();
 }
 
+// Recovery incidents are attached to a leg, never inserted into the career.
+// Keys are the original zero-based route IDs, including the later expeditions.
+const rescueJobs=Object.freeze({
+ 3:'bog',6:'flip',10:'tow',13:'flood',17:'timber',
+ 20:'flip',24:'bog',27:'tow',31:'flood',34:'timber',
+ 38:'flood',41:'bog',45:'timber',48:'tow'
+});
+const recoveryNames={
+ bog:['Грузовик в болоте','Truck in the marsh','Вытащи грузовик из болота.','Winch the truck out of the bog.'],
+ flip:['Перевёрнутый 4×4','Overturned 4×4','Поставь внедорожник на колёса.','Roll the overturned SUV back onto its wheels.'],
+ tow:['Буксировка','Breakdown','Отбуксируй сломанную машину в гараж.','Tow the broken car to the garage.'],
+ flood:['Река вышла из берегов','Flash flood','Вытащи машину из затопленной реки.','Pull the stranded car out of the flooded river.'],
+ timber:['Две лебёдки','Twin winches','Вытащи лесовоз двумя лебёдками.','Free the logging truck with two winches.']
+};
+let recovery=null;
+function recoveryTitle(kind){
+ const a=recoveryNames[kind];return tr(a[0],a[1])
+}
+function recoveryMenu(){
+ recoveryControls();
+ for(const button of $('locations').children){
+  const k=rescueJobs[+button.dataset.level];
+  if(!k)continue;
+  const title=' · SOS · '+recoveryTitle(k);
+  button.classList.add('rescueStop');button.title+=title;
+  button.setAttribute('aria-label',button.getAttribute('aria-label')+title)
+ }
+ const kind=rescueJobs[choice];if(!kind)return;
+ const info=recoveryNames[kind];
+ $('job').textContent='SOS  ·  '+tr(info[2],info[3])+' '+$('job').textContent;
+ const instructions=kind==='tow'
+  ?tr('Удерживай E или кнопку сцепки. Отвези машину к гаражу за последними воротами и остановись в круге.','Hold E or the hitch button. Tow the car to the garage at the final gate and stop in the circle.')
+  :kind==='timber'
+  ?tr('Тяни левый и правый тросы кнопками Q и E или на экране. Можно тянуть по очереди. Не дай одному тросу сильно опередить другой.','Use Q and E or the two buttons to reel in the left and right cables. Alternate or pull together. Keep the two sides level.')
+  :tr('Удерживай E или «Тянуть», пока метка в зелёной зоне. Отпусти до красной и повтори.','Hold E or Pull to bring the needle into green. Release before red and repeat.');
+ $('instructions').textContent=tr('На первом участке остановись в жёлтом круге у машины. ','On the first stage, stop in the yellow circle by the stranded vehicle. ')+instructions+'\n\n'+$('instructions').textContent
+}
+function prepareRecoveryRoute(){
+ const kind=rescueJobs[level];if(!kind||leg||freeDrive)return;
+ // Per-run copies preserve route definitions and saved checkpoints.
+ const terrain=routeTerrain[level]={...routeTerrain[level]};
+ targets[1]=kind==='flood'?17:kind==='tow'?33:kind==='flip'?39:47;
+ if(kind==='bog'||kind==='timber'){
+  terrain.bogA=targets[1]-12;terrain.width=10;terrain.wet=1.04
+ }
+ if(kind==='flood')terrain.weather='rain'
+}
+function isRecoveryStop(){return !freeDrive&&!leg&&stage===1&&!!rescueJobs[level]}
+function recoveryInit(){
+ recoveryControls();$('recPanel').hidden=true;$('hud').classList.remove('recovering');
+ if(freeDrive||leg||!rescueJobs[level])return;
+ initRecovery(rescueJobs[level],targets[1])
+}
+function recoveryControls(){
+ if($('recPanel'))return;
+ const style=document.createElement('style');style.textContent=`
+ #locations .rescueStop::before{content:'+';font:bold 12px/10px Arial;position:absolute;top:3px;left:3px;width:10px;height:10px;color:white;background:#c14a36;border-radius:2px}
+ #recPanel{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:auto;background:#08191df5;border:1px solid #fff3;border-radius:10px;width:min(460px,94vw);padding:14px 18px;font-size:14px;box-shadow:0 10px 24px #0005}
+ #recTitle{font:18px/1.15 OS,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#ffca5c}
+ #recHint{display:block;min-height:2.55em;line-height:1.26;margin:5px 0 10px}
+ #recLines{display:flex;gap:14px}
+ #recLines>div{flex:1}
+ #recLines button,#recCancel{width:100%;touch-action:none;min-height:44px;font-size:15px;line-height:1.1}
+ #recLines button{background:linear-gradient(105deg,#ffcf67,#ffac27);color:#15211f}
+ #recLines button.on{background:#65dbaa}
+ #recCancel{margin-top:7px}
+ .recBand{position:relative;background:linear-gradient(to right,#52696b 24%,#38bf90 24% 81%,#f09538 81% 94%,#ef5137 94%);height:12px;border-radius:3px;margin:0 3px 12px}
+ .recBand i{position:absolute;top:-3px;height:18px;border-radius:3px;width:5px;background:white;transform:translateX(-50%);box-shadow:0 0 4px #000}
+ #recPanel.hitch .recBand{background:linear-gradient(to right,#38bf90 var(--hitch),#52696b var(--hitch))}
+ #hud.recovering :is(#pad,#actions,#drive,#notice,#hook,#marker,#map){display:none!important}
+ #hud.recovering #mission{min-width:0}
+ @media(max-height:500px){
+  #recPanel{bottom:max(2%,env(safe-area-inset-bottom));padding:8px 13px;width:min(520px,94vw);font-size:12px}
+  #recTitle{font-size:15px}
+  #recHint{min-height:1.3em;margin:4px 0 7px}
+  #recLines button,#recCancel{font-size:13px;min-height:36px;padding:4px 8px}
+  #recCancel{min-height:30px}
+  .recBand{height:9px;margin-bottom:8px}.recBand i{height:15px}
+  #hud.recovering :is(#risk,#starGoals,#progress,#task){display:none}
+ }
+ @media(max-height:360px){#hud.recovering #mission{display:none}}
+ `;document.head.append(style);
+ const panel=document.createElement('section');panel.id='recPanel';panel.hidden=true;
+ panel.innerHTML='<strong id="recTitle"></strong><span id="recHint"></span><div id="recLines"></div><button id="recCancel"></button>';
+ $('hud').append(panel);
+ for(const i of [0,1]){
+  const block=document.createElement('div');block.id='recBlock'+i;
+  block.innerHTML='<div class="recBand"><i id="recNeedle'+i+'"></i></div><button class="primary" id="recPull'+i+'"></button>';
+  $('recLines').append(block);
+  const b=$('recPull'+i);
+  b.onpointerdown=e=>{
+   const line=recovery?.lines[i];if(!line||paused||recovery.phase!=='pull')return;
+   e.preventDefault();b.setPointerCapture(e.pointerId);line.pointer=e.pointerId
+  };
+  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+   const line=recovery?.lines[i];if(line?.pointer===e.pointerId)line.pointer=null
+  }
+ }
+ $('recCancel').onclick=()=>{if(!paused&&recovery?.onDone&&recovery.phase==='pull')finishRecovery(false)}
+}
+function recoveryMesh(parent,geometry,material,x,y,z){
+ const m=new T.Mesh(geometry,material);
+ m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m
+}
+function timberLoad(rig){
+ rig.cargo.visible=false;
+ const bar=new T.MeshStandardMaterial({color:0x333e3e,metalness:.4,roughness:.7});
+ const band=new T.MeshStandardMaterial({color:0xf2971d});
+ const wood=new T.MeshStandardMaterial({color:0xe9b477});
+ const bark=[0x724334,0x885940,0x5e3d2c].map(color=>new T.MeshStandardMaterial({color,roughness:1}));
+ for(let row=0;row<3;row++)for(let i=0;i<5-row;i++){
+  const x=(i-2+row*.5)*.44,y=1.97+row*.38,z=2.24+.07*Math.sin(13*i+row),r=.212+.01*Math.sin(i+row*2);
+  const piece=recoveryMesh(rig.root,new T.CylinderGeometry(r,r,4.12,12),[bark[(i+row)%3],wood,wood],x,y,z);
+  piece.rotation.x=Math.PI/2;
+  for(const end of [-1,1]){
+   const ring=recoveryMesh(piece,new T.RingGeometry(.114,.129,12),bark[1],0,2.063*end,0);
+   ring.rotation.x=-end*Math.PI/2
+  }
+ }
+ for(const z of [.48,3.04]){
+  for(const sign of [-1,1]){
+   recoveryMesh(rig.root,new T.BoxGeometry(.09,1.66,.14),bar,sign*1.14,2.45,z);
+   recoveryMesh(rig.root,new T.BoxGeometry(.07,1.31,.1),band,sign*.91,2.42,z).rotation.z=sign*.41
+  }
+  recoveryMesh(rig.root,new T.BoxGeometry(1.38,.05,.1),band,0,2.98,z)
+ }
+}
+// A bend can put a roadside vehicle into a pole or a building. Score both
+// shoulders before spawning it and leave the middle open for through traffic.
+function recoverySite(s){
+ const z=s.z,x=world.road(z),tow=s.kind==='tow',flood=s.kind==='flood',flip=s.kind==='flip';
+ const yaw=Math.atan2(world.road(z+2)-world.road(z-2),4);
+ const hitch=s.tail+s.nose+1.9;
+ let best=Infinity;
+ for(const side of [-1,1])for(const extra of [0,1.1,-.5]){
+  const az=flood?1:tow?z+6.6:flip?z-9:z-12;
+  const ax=world.road(az)+side*(4.7+extra);
+  const by=flood?z-1:flip?z-6:z-7.3;
+  const end=new V(tow?x+Math.sin(yaw)*hitch:world.road(by)+side*(4.65+.55*extra),0,tow?z+Math.cos(yaw)*hitch:by);
+  const start=new V(ax,0,az);
+  const dist=Math.hypot(ax-x,az-z),heading=Math.atan2(ax-x,az-z)+(tow?Math.PI:0);
+  let cost=extra*extra+Math.abs(dist-(tow?9:13));
+  if(!tow&&Math.hypot(x-end.x,z-end.z)<6.6)cost+=15;
+  for(const p of [start,end]){
+   for(const a of world.obstacles||world.anchors)if(Math.hypot(a.x-p.x,a.z-p.z)<3.3)cost+=15;
+   for(const box of world.solids||[])if(solidOverlap(s.bounds,p.x,p.z,heading,box))cost+=20
+  }
+  if(flood)cost+=20*world.water(end.x,end.z)-7*world.water(ax,az);
+  if(cost<best){best=cost;Object.assign(s,{side,start,end,heading,yaw})}
+ }
+}
+function marshPool(s){
+ // Conform the saturated patch to the existing road instead of flattening
+ // the terrain or changing the truck's tyre contacts after the map loads.
+ const geo=new T.RingGeometry(.015,1,39,9).rotateX(-Math.PI/2);
+ const attr=geo.attributes.position,p=s.start,colors=[];
+ for(let i=0;i<attr.count;i++){
+  const u=attr.getX(i),v=attr.getZ(i),a=Math.atan2(v,u),r=Math.hypot(u,v);
+  const edge=1+.09*Math.sin(6*a)+.035*Math.sin(13*a);
+  const x=p.x+u*edge*3.2,z=p.z+v*edge*4.45;
+  attr.setXYZ(i,x,world.height(x,z)+.065,z);
+  colors.push(...new T.Color(0x695035).lerp(new T.Color(0x353523),Math.min(1,r*.84+.1*Math.sin(i))).toArray());
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const surface=recoveryMesh(s.group,geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.24,side:T.DoubleSide}),0,0,0);
+ surface.castShadow=false;
+ if(id!==0)return;
+ const reeds=new T.InstancedMesh(new T.ConeGeometry(.041,.81,4),new T.MeshStandardMaterial({color:0x9b903b}),64);
+ for(let i=0;i<64;i++){
+  const a=(i>>2)*2.4+i*.014,x=p.x+Math.cos(a)*3.05,z=p.z+Math.sin(a)*4.2;
+  const m=new T.Matrix4().makeRotationZ(.42*Math.sin(11*i)).scale(new V(1,.75+.2*Math.sin(i),1));
+  reeds.setMatrixAt(i,m.setPosition(x,world.height(x,z)+.27,z))
+ }
+ s.group.add(reeds)
+}
+function initRecovery(kind,z,onDone){
+ if(recovery)dropRecovery();
+ const heavy=kind==='bog'||kind==='timber',tow=kind==='tow',twin=kind==='timber';
+ const rig=heavy?makeTruck(0,{color:twin?0x2d7263:0xd85418}):makeFleetVehicle({...cars[kind==='flip'?5:tow?3:7],color:tow?0x4285ba:kind==='flip'?0xf27925:0xeab04a});
+ if(twin)timberLoad(rig);
+ const group=new T.Group();scene.add(group);group.add(rig.root);
+ const b=solidCarBounds(truck),bounds=solidCarBounds(rig);
+ const s=recovery={kind,z,group,rig,bounds,onDone,phase:'approach',time:0,progress:0,
+  tail:truck.tailZ||b.hz+b.oz,nose:Math.abs(rig.winchZ||-3.54),
+  lines:[],snaps:0,twin,wait:0,hold:0};
+ recoverySite(s);
+ if(!onDone&&kind==='bog')marshPool(s);
+ for(let i=0;i<(twin?2:1);i++){
+  const color=i?0x61e1ff:0xffc544;
+  const line=recoveryMesh(group,new T.CylinderGeometry(.055,.055,1,7),new T.MeshBasicMaterial({color}),0,0,0);
+  line.visible=false;
+  const drum=new T.Group();drum.visible=false;group.add(drum);
+  const steel=new T.MeshStandardMaterial({color:0x3e444a,metalness:.52});
+  const spool=recoveryMesh(drum,new T.CylinderGeometry(.136,.136,.38,12),new T.MeshStandardMaterial({color}),0,0,0);
+  spool.rotation.z=Math.PI/2;
+  for(const sign of [-1,1])recoveryMesh(drum,new T.CylinderGeometry(.19,.19,.055,12),steel,.19*sign,0,0).rotation.z=Math.PI/2;
+  recoveryMesh(drum,new T.BoxGeometry(.075,.29,.07),new T.MeshBasicMaterial({color}),.222,0,0);
+  s.lines.push({line,drum,color,key:twin&&!i?'KeyQ':'KeyE',tension:0,pointer:null,progress:0,cool:0,wait:false})
+ }
+ // Amber hazards and a distress marker stay attached to the casualty.
+ s.flash=new T.MeshBasicMaterial({color:0xff9900});
+ const glow=document.createElement('canvas');glow.width=glow.height=64;
+ const g=glow.getContext('2d'),grad=g.createRadialGradient(32,32,1,32,32,32);
+ grad.addColorStop(0,'#fff');grad.addColorStop(.33,'#ffb634b0');grad.addColorStop(1,'#ff7b1300');g.fillStyle=grad;g.fillRect(0,0,64,64);
+ const halo=new T.SpriteMaterial({map:new T.CanvasTexture(glow),depthWrite:false,transparent:true,blending:T.AdditiveBlending});
+ s.halo=halo;
+ for(const side of [-1,1])for(const front of [-1,1]){
+  const lamp=recoveryMesh(rig.root,new T.BoxGeometry(.17,.14,.12),s.flash,side*(heavy?.97:.72),heavy?1.12:.9,front<0?-s.nose+.08:bounds.hz+bounds.oz-.09);
+  const flare=new T.Sprite(halo);lamp.add(flare);flare.scale.setScalar(1.18);flare.position.z=front*.1
+ }
+ const beacon=new T.Group();group.add(beacon);s.beacon=beacon;
+ const white=new T.MeshBasicMaterial({color:0xfff9e6}),red=new T.MeshBasicMaterial({color:0xe64726});
+ recoveryMesh(beacon,new T.BoxGeometry(1.16,1.16,.13),red,0,0,0).rotation.z=.785;
+ for(const [w,h] of [[.64,.18],[.18,.64]])recoveryMesh(beacon,new T.BoxGeometry(w,h,.16),white,0,0,0);
+ if(!onDone)s.body=addSolidBox(world,0,0,0,2*bounds.hx,bounds.y1,2*bounds.hz);
+ if(tow){
+  const at=targets[4]-6.6,X=world.road(at),y=world.height(X,at);
+  const sign=document.createElement('canvas');sign.width=512;sign.height=128;
+  const ctx=sign.getContext('2d');ctx.fillStyle='#15394b';ctx.fillRect(0,0,512,128);
+  ctx.strokeStyle='#fcce5b';ctx.lineWidth=7;ctx.strokeRect(5,5,502,118);
+  ctx.fillStyle='#fcce5b';ctx.font='bold 80px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(tr('ГАРАЖ','GARAGE'),256,66);
+  const map=new T.CanvasTexture(sign);map.colorSpace=T.SRGBColorSpace;
+  recoveryMesh(group,new T.PlaneGeometry(6.7,1.65),new T.MeshBasicMaterial({map,side:T.DoubleSide}),X,y+4.4,at);
+  const metal=new T.MeshStandardMaterial({color:0x26373e});
+  for(const side of [-1,1])recoveryMesh(group,new T.BoxGeometry(.12,5.5,.12),metal,X+side*3.23,y+2.55,at)
+ }
+ poseRecovery(s);return s
+}
+function poseVehicle(s,x,z,yaw,roll=0,sink=0){
+ const h=world.height,dx=Math.sin(yaw),dz=Math.cos(yaw);
+ const pitch=Math.atan((h(x-1.6*dx,z-1.6*dz)-h(x+1.6*dx,z+1.6*dz))/3.2);
+ const bank=Math.atan((h(x+dz,z-dx)-h(x-dz,z+dx))*.5);
+ const y=h(x,z)-sink;
+ const lift=Math.max(0,-Math.cos(roll))*s.bounds.y1+Math.abs(Math.sin(roll))*Math.min(s.bounds.hx,1.06);
+ const rig=s.rig.root;
+ rig.rotation.set(pitch,yaw,roll+bank,'YXZ');
+ rig.position.set(x,y+lift+.025,z);
+ if(s.body)Object.assign(s.body,{x,z,y0:y-.2,y1:y+s.bounds.y1,yaw,c:dz,s:dx});
+ s.beacon.position.set(x,y+s.bounds.y1+1.32+.14*Math.sin(s.time*3.7),z);
+ s.beacon.visible=s.phase==='approach';s.beacon.quaternion.copy(cam.quaternion)
+}
+function poseRecovery(s){
+ const p=s.progress,tow=s.kind==='tow',flip=s.kind==='flip';
+ const pos=new V().lerpVectors(s.start,s.end,p);
+ const imbalance=s.twin?s.lines[0].progress-s.lines[1].progress:0;
+ const roll=flip?s.side*Math.PI*(1-p*p*(3-2*p))*.971:imbalance*.52;
+ const turn=tow?Math.atan2(Math.sin(s.yaw-s.heading),Math.cos(s.yaw-s.heading))*p:imbalance*.4;
+ const sink=(s.kind==='bog'?.58:s.kind==='timber'?.44:s.kind==='flood'?.27:0)*(1-p);
+ poseVehicle(s,pos.x,pos.z,s.heading+turn,roll,sink);
+ for(const wheel of s.rig.wheels)wheel.spin.rotation.x=-p*s.start.distanceTo(s.end)/wheel.r;
+}
+function drawRecoveryCable(s,l,i){
+ const tow=s.kind==='tow',flip=s.kind==='flip',side=s.twin?(i?1:-1):0;
+ const a=truck.root.localToWorld(new V(side*.68,.83,tow?s.tail:truck.winchZ||-3.54));
+ const b=s.rig.root.localToWorld(new V(flip?s.side*.85:-side*.94,flip?.74:1.04,-s.nose));
+ l.drum.visible=l.line.visible=!l.wait&&l.cool<=0;
+ l.drum.position.copy(a);l.drum.quaternion.copy(truck.root.quaternion);l.drum.rotateX(-l.progress*34);
+ l.line.position.lerpVectors(a,b,.5);l.line.scale.y=a.distanceTo(b);
+ l.line.quaternion.setFromUnitVectors(new V(0,1,0),b.sub(a).normalize());
+ l.line.material.color.setHex(!tow&&l.tension>.81?0xf44b21:l.color)
+}
+function beginRecovery(){
+ const s=recovery;if(!s||s.phase!=='approach'||paused||finished||busy||field||freeDrive)return;
+ s.phase='pull';s.hold=hold=timer=0;keys={};active=true;
+ hideUI=false;$('hud').hidden=false;
+ d.reset(s.z);d.anchor=null;d.pulling=false;cable.visible=false;
+ if(s.kind!=='tow'){
+  d.yaw=Math.atan2(d.x-s.start.x,d.z-s.start.z);truck.root.rotation.y=d.yaw
+ }
+ s.previousGate=gate.visible;gate.visible=false;
+ $('hud').classList.add('recovering');$('recPanel').hidden=false;
+ $('recPanel').classList.toggle('hitch',s.kind==='tow');$('recBlock1').hidden=!s.twin;
+ $('recCancel').hidden=!s.onDone;recoveryHUD()
+}
+function recoveryToggle(k){
+ const s=recovery;
+ if(!s||s.phase!=='pull')return false;
+ if(s.onDone&&k==='Digit2')finishRecovery(false);
+ return k!=='KeyE'&&k!=='KeyQ'
+}
+function endRecoveryUI(s){
+ $('recPanel').hidden=true;$('hud').classList.remove('recovering');
+ gate.visible=s.previousGate;keys={};timer=0;
+ d.reset(s.z);angle=d.yaw;orbit=0;camera(1);
+ if(s.body){world.solids=world.solids.filter(box=>box!==s.body);s.body=null}
+ for(const line of s.lines)line.line.visible=line.drum.visible=false;
+ s.beacon.visible=false
+}
+function dropRecovery(){
+ const s=recovery;if(!s)return;
+ if(s.phase==='pull')endRecoveryUI(s);
+ if(s.body)world.solids=world.solids.filter(box=>box!==s.body);
+ // Keep hidden meshes under the scene for the normal end-of-leg GPU cleanup.
+ s.group.visible=false;recovery=null
+}
+function finishRecovery(success=true){
+ const s=recovery;if(!s||s.phase!=='pull')return;
+ endRecoveryUI(s);s.phase='done';
+ s.flash.color.setHex(0x631c0d);s.halo.opacity=0;
+ if(s.onDone){
+  if(!success)dropRecovery();
+  illuminate();s.onDone(success);return
+ }
+ if(s.kind==='tow'){
+  s.phase='tow';elev=.41;
+  towPose(s,0,true);notify(tr('Сцепка готова. Вези машину в гараж.','Hitch secured. Tow the car to the garage.'),3)
+ }else{
+  notify(s.kind==='flip'?tr('Машина на колёсах! Продолжай рейс.','Back on its wheels! Continue the trip.'):tr('Машина спасена! Продолжай рейс.','Vehicle rescued! Continue the trip.'),3)
+ }
+ stage++;next()
+}
+// Tow-bar constraint. The disabled vehicle turns around its rear axle, so
+// steering and reversing change the angle of the trailer, not just its offset.
+function towPose(s,dt,snap=false){
+ const h=truck.root.localToWorld(new V(0,.83,s.tail)),p=s.rig.root.position;
+ const length=s.nose+1.9;
+ const delta=Math.atan2(p.x-h.x,p.z-h.z)-d.yaw;
+ const yaw=d.yaw+(snap?0:clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),-1.15,1.15));
+ const x=h.x+Math.sin(yaw)*length,z=h.z+Math.cos(yaw)*length;
+ const travel=snap?0:(p.x-x)*Math.sin(yaw)+(p.z-z)*Math.cos(yaw);
+ poseVehicle(s,x,z,yaw);
+ for(const wheel of s.rig.wheels){
+  wheel.spin.rotation.x-=travel/wheel.r;
+  if(wheel.z<0)wheel.pivot.rotation.y=clamp(d.yaw-yaw,-.45,.45)
+ }
+ drawRecoveryCable(s,s.lines[0],0)
+}
+function recoveryCamera(s){
+ const a=truck.root.position,b=s.rig.root.position,mid=a.clone().lerp(b,.54);
+ const diff=new V().subVectors(b,a);diff.y=0;diff.normalize();
+ const side=new V(-diff.z,0,diff.x);
+ const portrait=cam.aspect<1,dist=Math.max(s.start.distanceTo(a),10);
+ const pullBack=portrait?dist*1.14+3:2;
+ const across=portrait?Math.min(7,cam.aspect*10.15):Math.max(9,(dist+6.6)/cam.aspect*1.08);
+ const height=portrait?16:Math.max(6.6,across*.5);
+ // Look from the open side of the road. Avoid a camera hidden inside a tree.
+ let cost=Infinity,chosen,bestSide;
+ const fixed=s.viewPortrait===portrait?s.viewSign:0;
+ for(const sign of fixed?[fixed]:[-s.side,s.side]){
+  const eye=mid.clone().addScaledVector(diff,-pullBack).addScaledVector(side,sign*across);
+  eye.y=Math.max(world.height(eye.x,eye.z)+2.5,mid.y+height);
+  let score=0;
+  if(!fixed)for(const obstacle of world.obstacles||world.anchors){
+   const t=clamp(((obstacle.x-mid.x)*(eye.x-mid.x)+(obstacle.z-mid.z)*(eye.z-mid.z))/(across*across+pullBack*pullBack),.23,1);
+   const r=Math.hypot(obstacle.x-mid.x-(eye.x-mid.x)*t,obstacle.z-mid.z-(eye.z-mid.z)*t);
+   if(r<3.6)score+=(3.6-r)*t
+  }
+  if(score<cost){cost=score;chosen=eye;bestSide=sign}
+ }
+ s.viewSign=bestSide;s.viewPortrait=portrait;
+ cam.position.copy(chosen);
+ const pad=$('recPanel').offsetHeight;
+ mid.y+=1.25-Math.min(.22,pad/innerHeight*.44)*chosen.distanceTo(mid);
+ cam.lookAt(mid);cam.updateMatrixWorld()
+}
+function reel(s,l,i,dt){
+ const held=!!keys[l.key]||l.pointer!=null;
+ l.held=held;
+ if(s.kind==='tow'){
+  if(held)l.progress=Math.min(1,l.progress+.7*dt);
+  l.tension=l.progress;return
+ }
+ if(!held)l.wait=false;
+ l.cool=Math.max(0,l.cool-dt);
+ if(l.wait||l.cool||l.progress>=1)return;
+ l.tension=clamp(l.tension+dt*(held?.49:-.4),0,1);
+ if(l.tension>=1){
+  l.wait=true;l.cool=.6;l.tension=0;l.progress=Math.max(0,l.progress-.11);s.snaps++;return
+ }
+ if(l.tension<.24||l.tension>.81)return;
+ // Independent ratchets retain the gain on one side while the other reels
+ // in. A single winch alone cannot move the heavy vehicle beyond its slack.
+ const limit=s.twin?Math.min(1,s.lines[1-i].progress+.26):1;
+ const rate=s.twin?.21:s.kind==='flood'?.235:s.kind==='flip'?.28:.26;
+ l.progress=Math.max(l.progress,Math.min(limit,l.progress+dt*rate))
+}
+function recoveryTick(dt,r){
+ const s=recovery;if(!s||paused||finished||busy||freeDrive)return false;
+ s.time+=dt;
+ if(s.phase==='done')return false;
+ const blink=(s.time%1.1)<.47;
+ s.flash.color.setHex(blink?0xffb335:0x682919);s.halo.opacity=blink?.96:0;
+ if(s.phase==='approach'){
+  s.beacon.quaternion.copy(cam.quaternion);s.beacon.position.y+=dt*.42*Math.cos(s.time*3);
+  if(s.onDone||!isRecoveryStop())return false;
+  const near=r<=3.65,still=Math.abs(d.speed)<.65;
+  const low=stageCode()?.[1]==='L'&&!input.low;
+  s.hold=active&&near&&still&&!low?s.hold+dt:0;
+  if(r<10)notify(!near?tr('Въедь в жёлтый круг','Enter the yellow circle'):low?tr('Включи пониженную (L)','Switch to low range (L)'):!still?tr('Держи тормоз ■','Hold the brake ■'):tr('Сцепка · ','Attaching · ')+Math.min(100,Math.round(100*s.hold/.55))+'%',.3);
+  if(s.hold>=.55)beginRecovery();
+  return true
+ }
+ if(s.phase==='tow'){towPose(s,dt);return false}
+ for(const [i,l] of s.lines.entries())reel(s,l,i,dt);
+ s.progress=s.lines.reduce((a,l)=>a+l.progress,0)/s.lines.length;
+ if(s.kind==='flood'&&s.progress<1&&s.lines[0].tension<.16){
+  s.lines[0].progress=s.progress=Math.max(0,s.progress-dt*.032)
+ }
+ poseRecovery(s);
+ s.lines.forEach((l,i)=>drawRecoveryCable(s,l,i));recoveryCamera(s);
+ if(s.progress>=1){
+  if(!s.wait)s.wait=.6;
+  if((s.wait-=dt)<=0)finishRecovery()
+ }
+ return true
+}
+function recoveryHUD(){
+ const s=recovery;if(!s||s.phase==='done'||freeDrive)return;
+ if(s.phase==='tow'){
+  $('route').textContent=tr('Буксировка в гараж','Tow to garage');
+  if(stage===4)$('risk').textContent=tr('Остановись у гаража','Stop at the garage');
+  return
+ }
+ if(s.phase==='approach'){
+  if(s.onDone||!isRecoveryStop())return;
+  $('task').textContent=tr('Остановись у машины','Stop by the vehicle');
+  $('risk').textContent=stageCode()?.[1]==='L'&&!input.low?tr('Включи пониженную (L)','Switch to low range (L)'):tr('■ Тормози в жёлтом круге','■ Brake in the yellow circle');return
+ }
+ const tow=s.kind==='tow';
+ const title=s.kind==='bog'&&s.onDone?tr('Грузовик застрял','Stranded truck'):recoveryTitle(s.kind);
+ $('route').textContent=title;
+ $('task').textContent=s.twin?tr('Закреплены два троса','Both cables attached'):tr('Трос закреплён','Cable attached');
+ $('risk').textContent=tow?tr('Проверь сцепку','Secure the hitch'):tr('Обрывы троса · ','Cable breaks · ')+s.snaps;
+ $('recTitle').textContent=(tow?tr('Сцепка','Hitch'):title)+'  ·  '+Math.floor(s.progress*100)+'%';
+ $('recCancel').textContent=coarse?tr('Отбой','Cancel'):tr('2 · Отбой','2 · Cancel');
+ let hint=tow?tr('Закрепи трос и вези машину к гаражу.','Secure the hitch and tow the car to the garage.'):s.twin?tr('Держи обе метки в зелёной зоне. Можно по очереди.','Keep both needles in green. You can alternate.'):s.kind==='flood'?tr('Течение сносит машину. Держи метку в зелёной зоне.','The current pulls back. Keep the needle in green.'):tr('Держи метку в зелёной зоне. Отпусти до красной.','Keep the needle in green. Release before red.');
+ if(!tow&&s.lines.some(l=>l.tension>.73&&l.held))hint=tr('Отпусти, пока трос не оборвался!','Release before the cable snaps!');
+ if(s.lines.some(l=>l.wait||l.cool))hint=tr('Обрыв! Отпусти и снова тяни.','Cable snapped! Release and try again.');
+ if(s.progress>=1)hint=tr('Готово!','Done!');
+ $('recHint').textContent=hint;
+ for(const [i,l] of s.lines.entries()){
+  const b=$('recPull'+i),pct=100*l.tension+'%';
+  $('recNeedle'+i).style.left=pct;if(tow)$('recPanel').style.setProperty('--hitch',pct);
+  b.classList.toggle('on',l.held);
+  const title=tow?tr('Удерживай','Hold'):s.twin?(i?tr('Правая','Right'):tr('Левая','Left'))+' '+Math.floor(l.progress*100)+'%':tr('Тянуть','Pull');
+  b.textContent=(coarse?'':l.key.slice(3)+' · ')+title
+ }
+}
+
+// Optional radio requests live for one trip only. A single roll per trip avoids
+// frame-rate-dependent odds and repeated prompts on long routes.
+let callPlan=null,roadCall=null;
+function callsGuide(){
+ if(!choice||rescueJobs[choice])return;
+ $('instructions').textContent+=tr(
+  '\n\nИногда по рации просят о помощи. Нажми «Помочь» (1), пройди ближайшую точку и остановись в голубом круге. Пока работаешь лебёдкой, таймер рейса стоит. Можно проехать мимо или отказаться (2) без штрафа.',
+  '\n\nDrivers may call for help. Choose Help (1), pass the next checkpoint and stop in the blue circle. The trip clock pauses while you winch. Drive past or decline (2) without penalty.');
+}
+function callsControls(){
+ if($('callPanel'))return;
+ const css=document.createElement('style');
+ css.textContent=`
+ #callPanel{margin-top:9px;color:#a6f1ff}
+ #callLine{display:flex;align-items:center;gap:6px;line-height:1.24;font-size:13px;font-weight:bold}
+ #callLine svg{flex:none;color:#68dffc}
+ #callRange{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #callRow{display:flex;gap:6px;margin-top:7px;align-items:center}
+ #callRow button{flex:1;min-width:0;height:44px;padding:0 6px;touch-action:manipulation}
+ #callRow #callHelp{background:#83e5fa;color:#10242c}
+ #callRow #callHelp:active{background:#b3f2ff}
+ #callStatus{flex:1.6;font-size:13px;font-weight:bold;color:white}
+ #hud.callAim #risk{display:none}
+ #hud.callAim #marker i{background:#64dcf8;border-radius:100%}
+ #hud.callAim #marker span{background:#103144;color:#b1f3ff}
+ @media(pointer:coarse),(max-width:850px){
+  #callPanel{margin-top:6px}
+  #callRow,#callLine{gap:4px}
+  #callLine,#callStatus,#callRow button{font-size:clamp(11px,2.9vw,13px)}
+  #callRow{margin-top:4px}
+  #callLine svg{width:15px}
+ }
+ @media(max-height:370px) and (orientation:landscape){
+  #hud.callLive #starGoals{display:none}
+  #callPanel{margin-top:3px}
+  #callLine,#callStatus,#callRow button{font-size:11px}
+  #callRow button{height:38px}
+ }`;
+ document.head.append(css);
+ const panel=document.createElement('section');panel.id='callPanel';panel.hidden=true;
+ panel.innerHTML='<div id="callLine"><svg width="19" height="17" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="10" r="2" fill="currentColor"/><path d="M7.8 5a6.6 6.6 0 0 0 0 10M16.2 5a6.6 6.6 0 0 1 0 10M5 2a10.7 10.7 0 0 0 0 16M19 2a10.7 10.7 0 0 1 0 16"/></svg><span id="callTitle" role="status"></span><span id="callRange"></span></div><div id="callRow"><button class="primary" id="callHelp"><kbd>1</kbd><span></span></button><span id="callStatus" hidden></span><button id="callSkip"><kbd>2</kbd><span></span></button></div>';
+ $('mission').append(panel);
+ $('callHelp').onclick=()=>callsToggle('Digit1');
+ $('callSkip').onclick=()=>callsToggle('Digit2');
+}
+function callsHide(){
+ if($('callPanel'))$('callPanel').hidden=true;
+ $('hud').classList.remove('callAim','callLive');
+ if(roadCall?.ring)roadCall.ring.visible=false;
+}
+function callsInit(){
+ callsHide();roadCall=null;
+ if(!level||freeDrive||rescueJobs[level]){callPlan=null;return}
+ if(!callPlan||callPlan.level!==level||callPlan.last+1!==leg){
+  const eligible=[];
+  for(let n=leg;n<partCounts[level];n++)if(!routes[level].plan?.[n]?.includes('A'))eligible.push(n);
+  callPlan={level,at:eligible.length&&Math.random()<.6?eligible[Math.floor(Math.random()*eligible.length)]:-1};
+ }
+ callPlan.last=leg;
+ if(callPlan.at!==leg)return;
+ // Leave the stop and the stranded vehicle clear of both gates. On a
+ // short stretch after the ford, use the approach to the ford instead.
+ const early=targets[2]-targets[3]<30&&targets[0]-targets[1]>=30;
+ const checkpoint=early?1:3,gap=targets[checkpoint-1]-targets[checkpoint];
+ const lo=Math.max(early?35:-60,targets[checkpoint]+(gap<30?16:18));
+ const hi=Math.min(early?65:-26,targets[checkpoint-1]-12);
+ if(lo>hi)return;
+ const z=Math.round(lo+Math.random()*(hi-lo));
+ roadCall={phase:'waiting',kind:gap>=30&&Math.random()<.5?'bog':'flip',checkpoint,z,x:world.road(z),stop:0};
+ callsControls();
+}
+function callsRing(c){
+ const ring=new T.Group(),material=new T.MeshBasicMaterial({color:0x55e6ff,side:T.DoubleSide});
+ const part=new T.PlaneGeometry(.61,.2);
+ for(let i=0;i<28;i++){
+  const a=i*Math.PI/14,x=c.x+3.65*Math.sin(a),z=c.z+3.65*Math.cos(a);
+  const m=new T.Mesh(part,material);
+  m.position.set(x,world.height(x,z)+.13,z);
+  m.rotation.set(-Math.PI/2,a,0,'YXZ');
+  ring.add(m);
+ }
+ scene.add(ring);return ring;
+}
+function callsEnd(c,helped){
+ if(c!==roadCall)return;
+ callsHide();roadCall=null;
+ if(helped)notify(c.kind==='flip'?tr('«Снова на колёсах! Спасибо!»','“Back on my wheels! Thanks!”'):tr('«Выехал! Спасибо за помощь!»','“I’m out! Thanks for the help!”'),3);
+}
+function callsToggle(k){
+ const c=roadCall;
+ if(!c||paused||busy||adBusy||finished||field||hideUI||!['offer','approach'].includes(c.phase))return false;
+ if(k==='Digit2'){
+  if(c.phase==='approach')dropRecovery();
+  callsEnd(c,false);return true;
+ }
+ if(k!=='Digit1'||c.phase!=='offer')return false;
+ c.phase='approach';
+ c.ring=callsRing(c);
+ initRecovery(c.kind,c.z,helped=>callsEnd(c,helped));
+ callsHud();return true;
+}
+function callsTick(dt){
+ const c=roadCall;
+ if(!c||!active||busy||paused||finished||field||c.phase==='pull')return false;
+ if(stage>c.checkpoint||d.z<c.z-10){
+  if(c.phase==='approach')dropRecovery();
+  callsEnd(c,false);return false;
+ }
+ if(c.phase==='waiting'&&stage===c.checkpoint-1&&d.z<=84&&!hideUI)c.phase='offer';
+ if(c.phase!=='approach'||stage!==c.checkpoint)return false;
+ const near=Math.hypot(d.x-c.x,d.z-c.z)<=3.65;
+ c.stop=near&&Math.abs(d.speed)<.65?c.stop+dt:0;
+ if(c.stop>=.45){
+  c.phase='pull';callsHide();beginRecovery();
+ }
+ return false;
+}
+function callsHud(){
+ const c=roadCall;
+ if(!c||c.phase==='pull'||c.phase==='waiting')return;
+ if(field){callsHide();return}
+ const offer=c.phase==='offer',aim=!offer&&stage===c.checkpoint;
+ const range=Math.hypot(d.x-c.x,d.z-c.z),dist=Math.ceil(range)+tr(' м',' m');
+ const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
+ $('hud').classList.toggle('callAim',aim);$('hud').classList.add('callLive');
+ $('callPanel').hidden=false;
+ $('callHelp').hidden=!offer;$('callStatus').hidden=offer;
+ set($('callHelp').lastChild,tr('Помочь','Help'));
+ set($('callSkip').lastChild,offer?tr('Мимо','Skip'):tr('Отбой','Cancel'));
+ const problem=c.kind==='flip'?tr('Перевернулся!','Rolled over!'):id===2?tr('Засел в снегу!','Snowbound!'):id===1?tr('Вязну в песке!','Stuck in sand!'):tr('Сел в колею!','Stuck in a rut!');
+ set($('callTitle'),offer?'SOS · '+problem:tr('Вызов принят','Call accepted'));
+ set($('callRange'),dist);
+ if(offer)return;
+ c.ring.visible=aim;
+ set($('callStatus'),!aim?tr('Сначала к метке','Checkpoint first'):range<=3.65?tr('Держи тормоз','Hold the brake'):tr('В голубой круг','Blue circle'));
+ ctx.save();
+ const dx=(c.x-d.x)*3.2,dz=(c.z-d.z)*3.2,scale=Math.min(1,151/Math.max(1,Math.hypot(dx,dz)));
+ ctx.translate(180+dx*scale,200+dz*scale);
+ ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fillStyle='#56e3ff';ctx.fill();
+ ctx.lineWidth=4;ctx.strokeStyle='#123949';ctx.stroke();ctx.fillStyle='#123949';
+ ctx.fillRect(-8,-2,16,4);ctx.fillRect(-2,-8,4,16);ctx.restore();
+ if(!aim)return;
+ // Temporarily point the normal navigation badge at the blue stop. The
+ // underlying route, delivery gates and checkpoint never change.
+ const pt=new V(c.x,world.height(c.x,c.z)+3.6,c.z).project(cam);
+ const badge=$('marker'),mission=$('mission').getBoundingClientRect(),right=$('right').getBoundingClientRect();
+ let x=innerWidth*clamp(pt.z>1?(pt.x>0?.06:.94):.5+pt.x*.5,.1,.9),y=innerHeight*clamp(.44-pt.y*.5,.18,.64);
+ if(x>right.left-44&&y<right.bottom+28)x=right.left-44;
+ if(x<mission.right+44&&y<mission.bottom+30)y=mission.bottom+30;
+ badge.style.left=x+'px';badge.style.top=y+'px';
+ set(badge.firstChild,(pt.z>1?'↶ ':'')+'SOS '+dist);
+}
+
 function resize(){dirty=true;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setPixelRatio(Math.min(devicePixelRatio,coarse?1.15:1.55,Math.sqrt(2350000/(innerWidth*innerHeight))));ren.setSize(innerWidth,innerHeight,false)}
 onresize=resize;resize();
 function start(free=false){freeDrive=free;hideUI=false;
@@ -4028,7 +4632,7 @@ function start(free=false){freeDrive=free;hideUI=false;
  labels();$('segments').innerHTML='<i></i>'.repeat(22);$('veil').hidden=true;$('hud').hidden=false;
  tracks=new T.InstancedMesh(new T.PlaneGeometry(.46,.51,1,1),new T.MeshBasicMaterial({map:tread,transparent:true,opacity:.68,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),900);tracks.frustumCulled=false;tracks.count=0;trace=0;scene.add(tracks);
  if(free){d.reset(id===2?5:1);angle=d.yaw;orbit=id===2?.06:-1.88;elev=id===2?.42:.134;$('route').textContent='Свободная поездка';$('task').textContent='Исследуй окрестности';$('progress').innerHTML='';gate.visible=false}else next();camera(1);notify(coarse?tr('▲ Газ　 ▼ Задний ход　 ■ Тормоз','▲ Gas   ▼ Reverse   ■ Brake'):tr('WASD — движение　 •　 Мышь — камера　 •　 Esc — меню','WASD · Drive     Mouse · Camera     Esc · Menu'),6);
- if(typeof initSignal==='function')initSignal();
+ initSignal();recoveryInit();callsInit();
 }
 function next(){
  let z=targets[stage];if(z===undefined){finished=true;truck.cargo.visible=false;gate.visible=false;openMenu();return}
@@ -4037,7 +4641,9 @@ function next(){
 }
 function notify(s,t=2){timer=t;$('notice').textContent=s}
 function fmt(v){return [Math.floor(v/60),Math.floor(v%60)].map(n=>String(n).padStart(2,'0')).join(':')}
-function rescue(){if(finished)return;resume();active=true;d.reset(freeDrive?13:stage?targets[stage-1]:90);orbit=0;angle=d.yaw;clock+=10;recovered++;illuminate();notify(tr('Эвакуация　+10 с','Recovery +10 s'))}
+function rescue(){if(finished)return;resume();active=true;
+ if(recovery?.phase==='pull'){keys={};return}
+ d.reset(freeDrive?13:stage?targets[stage-1]:90);if(recovery?.phase==='tow')towPose(recovery,0,true);orbit=0;angle=d.yaw;clock+=10;recovered++;illuminate();notify(tr('Эвакуация　+10 с','Recovery +10 s'))}
 $('pause').onclick=openMenu;$('resume').onclick=resume;$('rescue').onclick=rescue;
 function sound(){
  if(ac?.state==="suspended")ac.resume().catch(()=>{});if(ac||!snd||!window.AudioContext)return;
@@ -4056,6 +4662,7 @@ speaker();$('audio').onclick=()=>{snd=!snd;speaker();sound();persist()};
 function toggle(k){
  if(k==='Escape'){if(!$('shop').hidden)closeShop();else paused?resume():openMenu();return}
  if(paused)return;
+ if(recoveryToggle(k))return;if(callsToggle(k))return;
  if(k==='KeyH'){$('hud').hidden=hideUI=!hideUI}if(k==='KeyR')rescue();
  if(k==='KeyL')input.low=!input.low;
  if(k==='KeyB')input.lock=!input.lock;
@@ -4081,7 +4688,7 @@ function camera(dt){
  let v=truck.root.position;
  if(!drag&&Math.abs(d.speed)>.3)orbit*=Math.exp(-2.6*dt);
  angle+=Math.atan2(Math.sin(d.yaw-angle),Math.cos(d.yaw-angle))*(1-Math.exp(-5*dt));
- let a=angle+orbit,dist=[type===2?9.25:11.5,16,type===2?6.8:8.2][mode]*(cam.aspect<1?1.34:1),r=dist*Math.cos(elev),x=d.x+Math.sin(a)*r,z=d.z+Math.cos(a)*r;
+ let a=angle+orbit,dist=(recovery?.phase==='tow'?[16.2,19,12]:[type===2?9.25:11.5,16,type===2?6.8:8.2])[mode]*(cam.aspect<1?1.34:1),r=dist*Math.cos(elev),x=d.x+Math.sin(a)*r,z=d.z+Math.cos(a)*r;
  let y=Math.max(world.height(x,z)+1.4,v.y+1.15+Math.sin(elev)*dist);
  for(let i=1;i<10;i++){let f=i/10,barrier=world.height(d.x+(x-d.x)*f,d.z+(z-d.z)*f)+.55;y=Math.max(y,v.y+(type===2?1.31:1.6)+(barrier-v.y-1.6)/f)}
  cam.position.set(x,y,z);cam.lookAt(d.x-Math.sin(a)*(freeDrive&&!active?0:1.4),v.y+(type===2?1.31:1.6),d.z-Math.cos(a)*(freeDrive&&!active?0:1.4));cam.updateMatrixWorld();keepCamera(world,cam,truck);cam.updateMatrixWorld();
@@ -4146,8 +4753,8 @@ function hud(dt){$('marker').hidden=freeDrive;
  $('ground').textContent=d.depth>.05?tr('Брод  ·  ','Ford  ·  ')+d.depth.toFixed(2)+tr(' м',' m'):d.mud>.5?tr('Грязь  ·  Увязание ','Mud  ·  Sinkage ')+Math.round(d.stuck*100)+'%':id===2?tr('Снег','Snow'):tr('Грунтовая дорога','Dirt road');
  for(let k of ['low','lock'])$(k).classList.toggle('on',!!input[k]);
  $('rope').classList.toggle('on',!!d.anchor);$('rope').lastChild.nodeValue=d.anchor?tr('Снять','Detach'):tr('Лебёдка','Winch');$('pull').hidden=!d.anchor;
- timer-=dt;if(timer<=0)$('notice').textContent=d.anchor?tr('Трос ','Cable ')+d.cable.toFixed(1)+tr(' м  ·  ',' m  ·  ')+(coarse?tr('Удерживай «Тянуть»','Hold Pull'):tr('Удерживай E','Hold E')):d.stuck>.32?(coarse?tr('Включи пониженную и блокировку','Use low range and diff lock'):tr('Увязли!　L + B　или лебёдка F','Stuck! L + B or winch F')):r<8&&!freeDrive&&stage===4?tr('Остановись для разгрузки','Stop to unload'):'';
- minimap();if(typeof signalHUD==='function')signalHUD();
+ timer-=dt;if(timer<=0)$('notice').textContent=d.anchor?tr('Трос ','Cable ')+d.cable.toFixed(1)+tr(' м  ·  ',' m  ·  ')+(coarse?tr('Удерживай «Тянуть»','Hold Pull'):tr('Удерживай E','Hold E')):d.stuck>.32?(coarse?tr('Включи пониженную и блокировку','Use low range and diff lock'):tr('Увязли!　L + B　или лебёдка F','Stuck! L + B or winch F')):r<8&&!freeDrive&&stage===4&&recovery?.phase!=='tow'?tr('Остановись для разгрузки','Stop to unload'):'';
+ minimap();signalHUD();callsHud();recoveryHUD();
 }
 let last=performance.now(),elapsed=0;
 function frame(now){
@@ -4155,10 +4762,13 @@ function frame(now){
  if(paused&&!busy)showTruck();if(!paused){
  let k=(a,b)=>keys[a]||keys[b]?1:0;input.gas=k('KeyW','ArrowUp')-k('KeyS','ArrowDown');input.steer=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft');input.brake=!!keys.Space;input.winch=!!keys.KeyE;
  if(input.gas||input.winch){if(!active)timer=0;active=true}
- if(active){clock+=dt;d.step(dt,input)}
+ if(active){
+  if(!(recovery?.phase==='pull'&&recovery.onDone))clock+=dt;
+  if(recovery?.phase!=='pull')d.step(dt,input)
+ }
  elapsed+=dt;world.update(elapsed);effects(dt);camera(dt);
  let z=targets[stage],r=Math.hypot(d.x-world.road(z),d.z-z);
- if(typeof signalTick==='function')signalTick(dt,r);else arrival(dt,r);if(busy){requestAnimationFrame(frame);return}
+ if(!callsTick(dt,r)&&!recoveryTick(dt,r))signalTick(dt,r);if(busy){requestAnimationFrame(frame);return}
  if(finished){requestAnimationFrame(frame);return}hud(dt);shadowUpdate();reflectWater();ren.render(scene,cam);$('loading').hidden=true
  }
  rev();requestAnimationFrame(frame)
