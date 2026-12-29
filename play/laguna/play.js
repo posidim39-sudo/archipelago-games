@@ -1,22 +1,47 @@
 'use strict';
-const levels=[
-[18,{0:7,2:7},[]],[18,{1:11,3:9},[]],[19,{2:12,4:9},[30,31,32,38,44,45,46]],
-[20,{0:13,3:13},[8,12,16,18,24,30,32,36,40]],[21,{1:15,2:15},[1,2,4,5,8,12,15,19,29,33,36,40,43,44,46,47]],
-[22,{3:18,4:15},[3,10,17,21,22,23,24,25,26,27,31,38,45]],
-[23,{0:19,1:18},[0,1,5,6,7,13,16,17,18,23,25,30,31,32,35,41,42,43,47,48]],
-[22,{2:20,4:20},[7,9,11,13,14,16,18,20,21,23,25,27,28,30,32,34,35,37,39,41]],
-[23,{0:22,3:23},[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48]],
-[25,{1:25,2:25},Array.from({length:49},(_,i)=>i).filter(i=>i%7===0||i%7===6||i<7||i>41||i===24||i===17||i===31||i===23||i===25)]]
 const indices=Array.from({length:49},(_,i)=>i),x=i=>i%7,y=i=>Math.floor(i/7),rnd=n=>Math.floor(Math.random()*n),near=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(y(i)-y(j))===1
 const worlds=['Коралловая лагуна','Зелёный грот','Храм приливов','Звёздная бездна','Затонувший бриг']
-let armor=new Set()
-for(let n=10;n<100;n++){
- const d=Math.floor(n/20),k=n%20, boss=k===19
+const levels=[]
+// Moves, first and second colour targets, bubbles, reinforced bubbles, vines, quicksand.
+const coast=[
+ [12,7,6,0,0,0,0],[13,9,9,0,0,0,0],[13,10,9,3,0,0,0],[14,12,10,4,0,0,0],
+ [14,13,12,6,0,0,0],[15,14,13,6,2,0,0],[15,15,14,7,2,0,0],[15,16,15,6,1,2,0],
+ [16,17,16,7,2,2,0],[16,18,17,8,3,3,0],[16,18,17,7,2,2,1],[16,19,18,8,3,2,2],
+ [17,21,20,8,3,3,2],[16,23,22,9,4,3,2],[17,24,23,9,4,4,2],[17,25,24,8,4,4,3],
+ [18,26,25,10,4,3,3],[18,26,25,9,5,4,3],[19,27,25,10,5,4,3],[19,28,26,10,6,5,3]]
+for(let n=0;n<100;n++){
+ const d=Math.floor(n/20),k=n%20,boss=k===19,milestone=k%5===4?1:0,step=Math.floor(k/5)
+ const [moves,g1,g2,bubbles,gold,kelp,sand]=coast[n]||[
+ 18+d+milestone+(boss?1:0),24+d*3+step+milestone+(boss?2:0),22+d*3+step,
+ 8+Math.floor(d/2)+k%3,3+d+milestone,3+Math.floor((d+step)/2)+milestone,2+Math.floor((d+step)/3)+(boss?1:0)]
  let rank=i=>{let u=Math.abs(x(i)-3),v=Math.abs(y(i)-3);return [u+v,6-u-v,Math.abs(u-v),Math.min(u,v),Math.abs(u+v-3),Math.abs(u-2),Math.abs(v-2),Math.abs(Math.max(u,v)-2),Math.abs(x(i)+y(i)-6),Math.abs(x(i)-y(i))][n%10]*1000+(i*(n+13)*79%997)}
- let ice=indices.slice().sort((a,b)=>rank(a)-rank(b)).slice(0,12+d*2+k%5*2+(boss?4:0))
- let g={[n%5]:17+d*3+k%6,[(n+1+n%4)%5]:16+d*2+k%7}
- levels.push([23+d+Math.floor(k/6)+(boss?3:0),g,ice,ice.slice(0,Math.min(ice.length,2+d*2+k%4+(boss?3:0)))])
+ const order=indices.slice().sort((a,b)=>rank(a)-rank(b))
+ // Keep enough open neighbours around the harder objectives.
+ const pick=(count,allow)=>{let result=[];for(const i of order.slice())if(result.length<count&&allow(i,result)){result.push(i);order.splice(order.indexOf(i),1)}return result}
+ const pits=pick(sand,(i,r)=>x(i)>0&&x(i)<6&&y(i)>=2&&y(i)<6&&!r.some(j=>near(i,j)))
+ const vines=pick(kelp,(i,r)=>i%7!==0&&i%7!==6&&i>6&&i<42&&!r.some(j=>near(i,j)))
+ const ice=pick(bubbles,()=>true)
+ levels.push([moves,{[n%5]:g1,[(n+1+n%4)%5]:g2},ice,ice.slice(0,gold),vines,pits])
 }
+let armor=new Set(),vines=new Set(),sand=new Map()
+const locked=i=>I.has(i)||vines.has(i)||sand.has(i)
+const captives=()=>I.size+vines.size+sand.size
+function terrain(n,old){
+ const L=levels[n]
+ I=new Set(old?old.I:L[2]);armor=new Set(old?old.armor:L[3])
+ vines=new Set(old?old.vines:L[4])
+ sand=new Map(old?old.sand:L[5].map((i,j)=>[i,Math.max(5,10-Math.floor(n/20))+j]))
+}
+function lineAt(a,i){
+ const v=a[i];if(v==null||v>=5)return false
+ for(let d of [1,7]){
+  let n=1
+  for(let sign of [d,-d])for(let k=i+sign;k>=0&&k<49&&near(k-sign,k)&&a[k]===v;k+=sign)n++
+  if(n>=3)return true
+ }
+ return false
+}
+
 function runs(a){
  let out=[]
  for(let i of indices)for(let d of [1,7]){
@@ -27,25 +52,87 @@ function runs(a){
 }
 function swap(a,i,j){[a[i],a[j]]=[a[j],a[i]]}
 function options(a,one=false){
- let list=[]
- for(let i of indices)for(let j of [i+1,i+7]){
- if(j>=49||!near(i,j))continue
- swap(a,i,j);let ok=a[i]>=5||a[j]>=5||runs(a).length;swap(a,i,j)
+ const list=[]
+ for(let i of indices)if(!locked(i))for(let j of [i+1,i+7]){
+ if(j>=49||!near(i,j)||locked(j))continue
+ swap(a,i,j);let ok=a[i]>=5||a[j]>=5||lineAt(a,i)||lineAt(a,j);swap(a,i,j)
  if(ok){list.push([i,j]);if(one)return list}
  }return list
 }
-function fresh(){
- let a;do{a=[];for(let i of indices){let v;do{v=rnd(5)}while(x(i)>1&&a[i-1]===v&&a[i-2]===v||i>=14&&a[i-7]===v&&a[i-14]===v);a.push(v)}}while(!options(a,true).length);return a
+function fresh(old){
+ let a,free=indices.filter(i=>!old||(!locked(i)&&old[i]<5))
+ for(let trial=0;trial<100;trial++){
+  a=old?old.map((v,i)=>locked(i)||v>=5?v:null):Array(49).fill(null)
+  for(let i of free){
+   const seed=rnd(5)
+   for(let k=0;k<5;k++){a[i]=(seed+k)%5;if(!lineAt(a,i))break}
+  }
+  if(!runs(a).length&&options(a,true).length)return a
+ }
+ // Exceptionally constrained boards get a rocket in an open pair, never on a lock.
+ if(old)return freshWithRocket(old)
+ return fresh()
 }
+function freshWithRocket(old){
+ const a=old.slice()
+ for(let i of indices)if(!locked(i)&&indices.some(j=>near(i,j)&&!locked(j))){a[i]=5;break}
+ return a
+}
+function scramble(a){
+ const free=indices.filter(i=>!locked(i)),b=a.slice()
+ for(let t=0;t<50;t++){
+  for(let k=free.length-1;k>0;k--)swap(b,free[k],free[rnd(k+1)])
+  if(!runs(b).length&&options(b,true).length)return b
+ }
+ return fresh(a)
+}
+// A cleared line touching a bubble or sand releases its piece. Vines must be hit directly.
+function touched(hit,contact=hit){
+ let affected=[]
+ for(let i of indices)if(locked(i)&&(hit.has(i)||!vines.has(i)&&[i-1,i+1,i-7,i+7].some(j=>near(i,j)&&contact.has(j))))affected.push(i)
+ return affected
+}
+function release(hit,gifts,contact=hit){
+ const captive=touched(hit,contact)
+ for(let i of captive){
+  hit.delete(i);gifts.delete(i)
+  if(!armor.delete(i)){
+   if(sand.get(i)===0)sand.set(i,-1)
+   else {I.delete(i);vines.delete(i);sand.delete(i)}
+  }
+ }
+ return captive
+}
+function sink(){
+ for(const [i,t] of sand)if(t>0)sand.set(i,t-1)
+}
+// Each captive is a solid divider. New pieces enter at the top of each open segment.
+function gravity(a,move,spawn){
+ for(let col=0;col<7;col++){
+  let floor=42+col
+  while(floor>=0){
+   if(locked(floor)){floor-=7;continue}
+   let i=floor,j=floor
+   for(;i>=0&&!locked(i);i-=7)if(a[i]!=null){
+    if(i!==j){a[j]=a[i];a[i]=null;move?.(i,j)}
+    j-=7
+   }
+   const count=(j-i)/7
+   for(;j>i;j-=7){a[j]=rnd(5);spawn?.(j,i<0?y(j)-count:y(j),i>=0)}
+   floor=i-7
+  }
+ }
+}
+
 function explode(a,groups,preferred=[],forced=[]){
  let hit=new Set([...groups.flat(),...forced]),gifts=new Map()
  for(let r of groups){
  let cross=r.find(i=>groups.some(q=>q!==r&&q.includes(i)))
  if(cross!=null||r.length>=4){
- let k=cross??preferred.find(i=>r.includes(i))??r[Math.floor(r.length/2)]
+ let k=[cross,...preferred,r[Math.floor(r.length/2)],...r].find(i=>i!=null&&r.includes(i)&&!locked(i));if(k==null)continue
  gifts.set(k,cross!=null||r.length>=5?7:5)
  }}
- for(let i of hit)if(a[i]===5||a[i]===7)for(let j of indices){
+ for(let i of hit)if(!locked(i)&&(a[i]===5||a[i]===7))for(let j of indices){
  let dx=Math.abs(x(i)-x(j)),dy=Math.abs(y(i)-y(j))
  if(a[i]===5?(!dx||!dy):Math.max(dx,dy)<=2)hit.add(j)
  }
@@ -56,13 +143,38 @@ let p={done:0,cash:0,own:[0],names:{},pos:{},sound:true,stock:[3,3,3],round:null
 try{Object.assign(p,JSON.parse(window.gameHost.readProgress()||'{}'))}catch{}
 let A,N,M,G,I,E=[],busy=false,picked=-1,tool=-1,tipTimer,audio,drag,openRound=false
 p.log??=[]
+if(!Number.isInteger(p.breakWins)||p.breakWins<0||p.breakWins>2)p.breakWins=p.done%3
+function breakInfo(){
+ if(!window.vkBridge?.isEmbedded?.())return ''
+ const statuses={request:'запрос отправлен',showing:'ожидание ответа ВК',shown:'показ подтверждён',unavailable:'реклама недоступна',skip:'нет показа',timeout:'нет ответа'}
+ const last=p.lastBreak
+ return '<p>До запроса рекламы осталось побед: '+(3-p.breakWins)+(last&&Object.prototype.hasOwnProperty.call(statuses,last.status)&&int(last.level,1,100)?'<br>Ур. '+last.level+' · '+statuses[last.status]:'')+'</p>'
+}
 p.reef??=0
 p.claim??=0
 p.hidden??=[]
 p.stars=Array.from({length:100},(_,i)=>p.stars?.[i]||0)
+// v2.0 saves lack the new obstacle arrays. Keep their active boards and goals.
+const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
+function validRound(r){
+ const tiles=a=>Array.isArray(a)&&a.every(i=>int(i,0,48))
+ return !!r&&int(r.N,0,Math.min(99,p.done))&&int(r.M,1,100)&&Array.isArray(r.A)&&r.A.length===49&&
+  r.A.every(v=>[0,1,2,3,4,5,7].includes(v))&&r.G&&Object.keys(r.G).length>0&&
+  Object.entries(r.G).every(([k,v])=>/^[0-4]$/.test(k)&&int(v,0,200))&&
+  tiles(r.I)&&tiles(r.armor||[])&&tiles(r.vines||[])&&Array.isArray(r.sand||[])&&
+  (r.sand||[]).every(e=>Array.isArray(e)&&int(e[0],0,48)&&int(e[1],-1,100))
+}
+if(!validRound(p.round))p.round=null
+if(!Array.isArray(p.stock)||p.stock.length!==3||!p.stock.every(v=>int(v,0,1000000)))p.stock=[3,3,3]
+if(!Array.isArray(p.own)||!p.own.length||!p.own.every(v=>int(v,0,22)))p.own=[0]
+if(!Array.isArray(p.hidden))p.hidden=[]
+if(!Array.isArray(p.log))p.log=[]
+if(!int(p.reef,0,Math.min(4,Math.floor(p.done/20))))p.reef=0
+if(!int(p.cash,0,Number.MAX_SAFE_INTEGER))p.cash=0
+p.pos??={};p.names??={}
 function track(event,extra={}){
  let entry={event,level:N==null?0:N+1,moves:M,time:Date.now(),...extra}
- p.log.push(entry);if(p.log.length>350)p.log.shift()
+ p.log.push(entry);if(p.log.length>60)p.log=p.log.slice(-60)
  try{window.platformEvent?.(entry)}catch{}
  save()
 }
@@ -81,18 +193,18 @@ function prize(daily){
  if(due){
   if(daily)p.day=day();else p.claim++
   p.cash+=daily?75:150;p.stock[daily?1:2]++
-  track(daily?'daily':'chest');tank();if(openRound)statusUI()
+  track(daily?'daily':'chest');tank();if(openRound&&A)statusUI()
  }
  box(daily?'Подарок дня':'Сундук глубин','<img class="hero" src="f7.webp"><p>'+(due?(daily?'+75 монет и бомба!':'+150 монет и водоворот!'):daily?'Сегодня подарок уже получен. Загляни завтра!':p.claim===20?'Все сундуки открыты!':'Пройди уровень '+((p.claim+1)*5)+', чтобы забрать награду.')+'</p>',[['В аквариум',null,'green']])
  if(due)party()
 }
 $('world').onclick=atlas;$('gift').onclick=()=>prize(true);$('chest').onclick=()=>prize(false)
 function stats(){
- let a=p.log.filter(e=>/^level_/.test(e.event)).slice(-10).reverse()
- box('Журнал игры','<p>Последние события на этом устройстве</p><p>'+a.map(e=>'Ур. '+e.level+' · '+({level_started:'Старт',level_completed:'Победа',level_failed:'Поражение',level_resumed:'Продолжение'}[e.event])+' · '+e.moves+' ход.').join('<br>')+'</p>',[['Назад',settings]])
+ let a=p.log.filter(e=>e&&int(e.level,1,100)&&int(e.moves,0,100)&&/^level_(started|completed|failed|resumed)$/.test(e.event)).slice(-10).reverse()
+ box('Журнал игры',breakInfo()+'<p>Последние события на этом устройстве</p><p>'+a.map(e=>'Ур. '+e.level+' · '+({level_started:'Старт',level_completed:'Победа',level_failed:'Поражение',level_resumed:'Продолжение'}[e.event])+' · '+e.moves+' ход.').join('<br>')+'</p>',[['Назад',settings]])
 }
 function save(){try{window.gameHost.writeProgress(JSON.stringify(p))}catch{}}
-function record(){p.round={A,N,M,G,armor:[...armor],I:[...I]};save()}
+function record(){p.round={A:A.slice(),N,M,G:{...G},armor:[...armor],I:[...I],vines:[...vines],sand:[...sand]};save()}
 function sound(...notes){
  if(!p.sound||window.gameHost.paused)return
  try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume()
@@ -113,11 +225,26 @@ function gem(i,row=y(i)){
  let el=document.createElement('div');el.className='gem';el.innerHTML='<img draggable="false" src="t'+A[i]+'.webp">';locate(el,i,row);board.append(el);E[i]=el
 }
 function draw(){board.innerHTML='<div class="cell"></div>'.repeat(49);E=[];indices.forEach(i=>gem(i));statusUI()}
-const tip=()=>N===0?'Меняй соседние фишки местами':armor.size?'Золотой лёд — разбей дважды':I.size?'Собери комбинацию на льду':N%2?'Четыре в ряд дают ракету':'Пять в ряд дают бомбу'
+const tip=()=>N===0?'Меняй соседние фишки местами':sand.size?([...sand.values()].includes(0)?'Твёрдый песок требует двух ударов':'Собери ряд у песка до нуля'):vines.size?'Включи фишку с лианой в ряд':armor.size?'У золотого пузыря два слоя':I.size?'Собери ряд у пузыря':N%2?'Четыре в ряд дают ракету':'Пять в ряд дают бомбу'
+function lockNote(i){
+ picked=-1;statusUI()
+ $('note').textContent=vines.has(i)?'Лиана! Включи фишку в ряд':sand.has(i)?sand.get(i)===0?'Песок затвердел! Два удара рядом':'Спаси фишку совпадением рядом':armor.has(i)?'Золотой пузырь! Два удара рядом':'Пузырь! Собери ряд рядом'
+ if(p.fx!==false)E[i].animate([{filter:'brightness(1)'},{filter:'brightness(1.85)'},{filter:'brightness(1)'}],{duration:350})
+ sound(280);hint()
+}
+function goalIcon(kind,count,title){return '<i class="terrain '+kind+'" aria-label="'+title+'" title="'+title+'"></i><em>'+(count||'✓')+'</em>'}
+
 function statusUI(){
  $('title').textContent='Уровень '+(N+1);$('moves').textContent=M;$('moves').style.color=M<=4?'#ffbca5':'white'
- $('goals').innerHTML=Object.entries(G).map(([k,v])=>'<img src="t'+k+'.webp"><em>'+(v||'✓')+'</em>').join('')+(levels[N][2].length?'<i class="iceicon"></i><em>'+(I.size||'✓')+'</em>':'')
- E.forEach((e,i)=>{e.classList.toggle('thick',armor.has(i));e.classList.toggle('ice',I.has(i));e.classList.toggle('pick',picked===i)})
+ const L=levels[N]
+ $('goals').innerHTML=Object.entries(G).map(([k,v])=>'<img src="t'+k+'.webp"><em>'+(v||'✓')+'</em>').join('')+(L[2].length?goalIcon('bubbleGoal',I.size,'Пузыри'):'')+(L[4].length?goalIcon('vineGoal',vines.size,'Лианы'):'')+(L[5].length?goalIcon('sandGoal',sand.size,'Зыбучий песок'):'')
+ E.forEach((e,i)=>{
+   e.classList.toggle('thick',armor.has(i));e.classList.toggle('ice',I.has(i));e.classList.toggle('pick',picked===i)
+   e.classList.toggle('vine',vines.has(i));e.classList.toggle('sand',sand.has(i));e.classList.toggle('buried',sand.get(i)===0)
+   if(sand.has(i))e.dataset.turns=sand.get(i)>0?sand.get(i):sand.get(i)===0?'×2':'×1'
+   else delete e.dataset.turns
+ })
+
  $('tools').innerHTML=p.stock.map((v,i)=>'<button aria-label="'+['Трезубец','Бомба','Водоворот'][i]+'" class="'+(tool===i?'chosen':'')+'"><img src="t'+(6+i)+'.webp"><sup>'+v+'</sup></button>').join('')
  ;[...$('tools').children].forEach((b,i)=>b.onclick=()=>boost(i))
  $('note').textContent=tool<0?tip():tool?'Выбери центр взрыва':'Выбери фишку для удаления'
@@ -126,16 +253,19 @@ function clearHint(){clearTimeout(tipTimer);E.forEach(e=>e.classList.remove('hin
 function hint(){
  clearHint();if(busy||tool>=0||!$('shade').hidden||$('game').hidden)return
  tipTimer=setTimeout(()=>{let list=options(A);if(!list.length)return
- let best=list.map(([i,j])=>{swap(A,i,j);let r=explode(A,runs(A),[],[i,j].filter(k=>A[k]>=5));let score=[...r.hit].reduce((z,k)=>z+1+3*I.has(k)+(G[A[k]]?2:0),0)+3*r.gifts.size;swap(A,i,j);return {i,j,score}}).sort((a,b)=>b.score-a.score)[0]
+ let best=list.map(([i,j])=>{swap(A,i,j);let r=explode(A,runs(A),[],[i,j].filter(k=>A[k]>=5));let score=[...r.hit].reduce((z,k)=>z+(locked(k)?.4:1)+(G[A[k]]?2:0),0)+touched(r.hit,new Set(runs(A).flat())).reduce((z,k)=>z+(vines.has(k)?7:sand.has(k)?5:2),0)+6*r.gifts.size;swap(A,i,j);return {i,j,score}}).sort((a,b)=>b.score-a.score)[0]
  E[best.i].classList.add('hint');E[best.j].classList.add('hint')},N===0?3500:6000)
 }
-function start(n,restore=false){
- if(restore){({N,A,M,G}=p.round);I=new Set(p.round.I)}
- else{N=n;A=fresh();M=levels[n][0];G={...levels[n][1]};I=new Set(levels[n][2])}
- armor=new Set(restore?p.round.armor:levels[n][3]);locationArt(Math.floor(N/20))
+function start(n,restore=false){if(!int(n,0,Math.min(p.done,99)))return false;
+ drag=null
+ if(restore){({N,A,M,G}=p.round);A=A.slice();G={...G};terrain(N,p.round)}
+ else{N=n;terrain(n);A=fresh();M=levels[n][0];G={...levels[n][1]}}
+ if(runs(A).length||!options(A,true).length)A=scramble(A)
+ locationArt(Math.floor(N/20))
+
  picked=tool=-1;busy=false;openRound=true;$('tank').hidden=true;$('game').hidden=false;draw();record();track(restore?'level_resumed':'level_started');hint()
 }
-function flag(){return !I.size&&Object.values(G).every(v=>v===0)}
+function flag(){return !captives()&&Object.values(G).every(v=>v===0)}
 const prizes=['Трезубец','Бомба','Водоворот']
 p.stars??=Array.from({length:10},(_,i)=>+(i<p.done))
 const totalStars=()=>p.stars.reduce((a,b)=>a+b,0)
@@ -176,20 +306,23 @@ function wave(streak,n){
 let adJob=null,adSeq=0
 function showAd(kind,grant,done){
  if(adJob)return
- if(!window.LagunaAds||!window.LagunaAds.allowed()){done(false);return}
- if(kind==='level'&&(Date.now()-(p.lastAd||0)<60000||document.hidden)){done(false);return}
+ if(!window.LagunaAds?.allowed()||document.hidden){
+  if(kind==='level'){p.lastBreak={level:N+1,status:'unavailable'};save()}
+  done(false);return
+ }
+ if(kind==='level')p.lastBreak={level:N+1,status:'request'}
  track('ad_request',{kind});let id=++adSeq
- adJob={id,kind,grant,done,earned:false,timer:setTimeout(()=>window.lagunaResult(id,'skip'),5000)}
+ adJob={id,kind,grant,done,earned:false,timer:setTimeout(()=>window.lagunaResult(id,'timeout'),15000)}
  document.body.classList.add('waiting')
  try{window.LagunaAds.show(kind,id)}catch{window.lagunaResult(id,'skip')}
 }
 window.lagunaResult=(id,event)=>{
  let job=adJob
  if(!job||id!==job.id)return
- if(event==='shown')p.lastAd=Date.now()
+ if(job.kind==='level'&&event!=='close')p.lastBreak={level:N+1,status:event}
  track('ad_'+event,{kind:job.kind})
  clearTimeout(job.timer)
- if(event==='shown'){job.timer=setTimeout(()=>window.lagunaResult(id,'skip'),180000);return}
+ if(event==='shown'||event==='showing'){job.timer=setTimeout(()=>window.lagunaResult(id,'skip'),180000);return}
  if(event==='reward'){if(!job.earned&&job.grant){job.earned=true;job.grant();save()}job.timer=setTimeout(()=>window.lagunaResult(id,'close'),30000);return}
  adJob=null;document.body.classList.remove('waiting');job.done(job.earned)
 }
@@ -209,53 +342,68 @@ function supplies(){
   b.innerHTML='<img src="t'+(6+i)+'.webp">'+s+'<span>× '+p.stock[i]+'</span>'
   b.onclick=()=>{
    if(p.cash<45){$('receipt').textContent='Не хватает '+(45-p.cash)+' монет';return}
-   p.cash-=45;p.stock[i]++;save();if(openRound)statusUI();sound(750,990);$('wallet').textContent=p.cash;b.querySelector('span').textContent='× '+p.stock[i];$('receipt').textContent=s+' +1'
+   p.cash-=45;p.stock[i]++;save();if(openRound&&A)statusUI();sound(750,990);$('wallet').textContent=p.cash;b.querySelector('span').textContent='× '+p.stock[i];$('receipt').textContent=s+' +1'
   };$('goods').append(b)
  })
- offer('Бомба +1',()=>p.stock[1]++,()=>{supplies();$('receipt').textContent='Бомба получена!';if(openRound)statusUI()})
+ offer('Бомба +1',()=>p.stock[1]++,()=>{supplies();$('receipt').textContent='Бомба получена!';if(openRound&&A)statusUI()})
 }
 function finish(){
  busy=false;openRound=false;p.round=null
  if(flag()){
- let first=N>=p.done,amount=(first?100+N*10:35)+M*2,count=M>=5?3:M>=2?2:1
+ let first=!p.stars[N],amount=(first?100+N*10:35)+M*2,count=M>=5?3:M>=2?2:1
  p.stars[N]=Math.max(p.stars[N],count)
  p.done=Math.max(p.done,N+1);p.cash+=amount;if(first)p.stock[N%3]++
+ p.breakWins=(p.breakWins+1)%3
  track('level_completed',{count})
  busy=true
- showAd('level',null,()=>{
+ function victory(){
  busy=false;sound(523,659,784,1046,1318)
- box(N===99?'Лагуна пройдена!':'Победа!','<div class="win">'+stars(count)+'</div><img class="hero" src="f'+(N%6)+'.webp"><div class="reward">'+coin+' <span id="won">+'+amount+'</span></div><p>'+(N===99?'Все 100 уровней пройдены!':first&&(N+1)%20===0?'Открыт аквариум «'+worlds[(N+1)/20]+'»':first&&(N+1)%5===0?'Забери сундук в аквариуме!':first?prizes[N%3]+' +1':'Уровень '+(N+1)+' пройден')+'</p>',[
+ box(N===99?'Лагуна пройдена!':'Победа!','<div class="win">'+stars(count)+'</div><img class="hero" src="f'+(N%6)+'.webp"><div class="reward">'+coin+' <span id="won">+'+amount+'</span></div><p>'+(N===99?'Все 100 уровней пройдены!':first&&p.done>N&&(N+1)%20===0?'Открыт аквариум «'+worlds[(N+1)/20]+'»':first&&p.done>N&&(N+1)%5===0?'Забери сундук в аквариуме!':first?prizes[N%3]+' +1':'Уровень '+(N+1)+' пройден')+'</p>',[
  ...(N<99?[['Уровень '+(N+2),()=>start(N+1),'green']]:[]),['В аквариум',tank,N===99?'green':''],['Все уровни',map]])
  party()
  offer('Ещё '+amount+' монет',()=>p.cash+=amount,()=>{$('won').textContent='+'+amount*2})
- })
+ }
+ if(p.breakWins===0)showAd('level',null,victory)
+ else victory()
  }else{track('level_failed');sound(390,330,247);box('Ходы закончились','<p>Попробуй собрать четыре фишки в ряд и взорвать ракету.</p>',[['Ещё раз',()=>start(N),'green'],['В аквариум',tank]])}
 }
-async function resolveBoard(pref=[],forced=[]){
+async function resolveBoard(pref=[],forced=[],paid=true){
  busy=true;let streak=0
  while(true){
  let gr=runs(A)
  if(!gr.length&&!forced.length)break
  let {hit,gifts}=explode(A,gr,pref,forced);forced=[];pref=[];streak++;wave(streak,hit.size)
  sound(400+Math.min(streak,8)*70,600+Math.min(streak,8)*70)
- for(let i of hit){if(G[A[i]])G[A[i]]--;if(!armor.delete(i))I.delete(i);let el=E[i];pop(el,hit.size>14?2:5);el.style.transform='scale(.06) rotate(60deg)';el.style.opacity=0}
+ const saved=release(hit,gifts,new Set(gr.flat()))
+ for(const i of saved){
+  pop(E[i],6)
+  if(p.fx!==false)E[i].animate([{filter:'brightness(2.4)'},{filter:'brightness(1)'}],{duration:330})
+ }
+ for(let i of hit){if(G[A[i]])G[A[i]]--;let el=E[i];pop(el,hit.size>14?2:5);el.style.transform='scale(.06) rotate(60deg)';el.style.opacity=0}
  statusUI();if(streak>1)$('note').textContent='Каскад × '+streak+'  ✦  Отлично!'
  await wait(155)
  for(let i of hit){E[i].remove();A[i]=null;E[i]=null;if(gifts.has(i)){A[i]=gifts.get(i);gem(i)}}
- for(let col=0;col<7;col++){
- let j=42+col
- for(let i=j;i>=0;i-=7)if(A[i]!=null){if(i!==j){A[j]=A[i];E[j]=E[i];E[i]=A[i]=null}j-=7}
- let falling=y(j)+1;for(;j>=0;j-=7){A[j]=rnd(5);gem(j,y(j)-falling)}
- }
+ gravity(A,(i,j)=>{E[j]=E[i];E[i]=null},(j,row,under)=>{
+   gem(j,row)
+   if(under)E[j].animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'none'}],{duration:175})
+ })
+
  void board.offsetWidth;E.forEach((e,i)=>locate(e,i));statusUI();await wait(195)
  }
+ if(paid)sink()
+ statusUI()
  if(flag()||!M)return finish()
  if(!options(A,true).length){$('note').textContent='Перемешиваем поле…';await wait(480);shuffle()}
  busy=false;record();hint()
 }
-function shuffle(){let old=A.slice();for(let n=0;n<100;n++){for(let i=48;i>0;i--)swap(A,i,rnd(i+1));if(!runs(A).length&&options(A,true).length)break;if(n===99){A=fresh();old.forEach((v,i)=>{if(v>=5)A[i]=v})}}draw();E.forEach(e=>e.animate([{transform:'scale(.1) rotate(150deg)'},{transform:'none'}],{duration:290}))}
+function shuffle(){
+ A=scramble(A);draw()
+ E.forEach((e,i)=>{if(!locked(i))e.animate([{transform:'scale(.1) rotate(150deg)'},{transform:'none'}],{duration:290})})
+}
+
 async function trade(i,j){
  if(busy||!near(i,j))return
+ if(locked(i)||locked(j))return lockNote(locked(i)?i:j)
  busy=true;clearHint();picked=-1;statusUI()
  function flip(){swap(A,i,j);swap(E,i,j);locate(E[i],i);locate(E[j],j)}
  flip();sound(460);await wait(155)
@@ -278,13 +426,14 @@ function boost(i){
 }
 function tap(i){
  if(busy)return;clearHint()
- if(tool>=0){let b=tool;p.stock[b]--;tool=-1;resolveBoard([],b?indices.filter(j=>Math.abs(x(i)-x(j))<=1&&Math.abs(y(i)-y(j))<=1):[i]);return}
+ if(tool>=0){let b=tool;p.stock[b]--;tool=-1;resolveBoard([],b?indices.filter(j=>Math.abs(x(i)-x(j))<=1&&Math.abs(y(i)-y(j))<=1):[i],false);return}
+ if(locked(i))return lockNote(i)
  if(picked>=0&&near(i,picked)){trade(picked,i);return}
  if(A[i]>=5){picked=-1;M--;resolveBoard([],[i]);return}
  picked=i===picked?-1:i;sound(530);statusUI();hint()
 }
 board.onpointerdown=e=>{
- if(busy||!openRound||drag||e.button!==0)return
+ if(window.gameHost.paused||busy||!openRound||drag||e.button!==0)return
  let r=board.getBoundingClientRect(),a=Math.floor((e.clientX-r.left)*7/r.width),b=Math.floor((e.clientY-r.top)*7/r.height)
  if(a<0||b<0||a>6||b>6)return
  board.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,i:b*7+a,w:r.width/25};clearHint()
@@ -382,7 +531,7 @@ function feed(u){
 let lastSwim
 function swim(t){
  let o=$('ocean'),w=o.clientWidth,h=o.clientHeight,dt=Math.max(0,Math.min(.06,(t-lastSwim)/1000||0));lastSwim=t
- if(!h||!w){raf=requestAnimationFrame(swim);return}
+ if(!h||!w||window.gameHost.paused){raf=requestAnimationFrame(swim);return}
  for(let f of fish){
   let {i,food}=f,[fw,fh,mx,my]=faces[i],half=sizes[i]/2,nose=half-mx*sizes[i]/fw,lip=(my-fh/2)*sizes[i]/fw*w/h
   let tx,ty,pace,dir
@@ -455,26 +604,26 @@ function storeItems(dec){
  p.cash-=prices[i];p.own.push(i);save();sound(600,800,1040);closeBox();tank();msg(dec?'Перетащи украшение на дно':'Новая рыбка — '+s+'!')};$('goods').append(b)
  })
 }
-function resume(){if(openRound){cancelAnimationFrame(raf);$('tank').hidden=true;$('game').hidden=false;hint()}else if(p.done===100){tank();map()}else start(p.done)}
+function resume(){if(openRound){cancelAnimationFrame(raf);if(!A)return start(N,true);locationArt(Math.floor(N/20));$('tank').hidden=true;$('game').hidden=false;hint()}else if(p.done===100){tank();map()}else start(p.done)}
 function map(page=Math.min(4,Math.floor(p.done/20))){
  if(typeof page!=='number')page=Math.min(4,Math.floor(p.done/20))
- box(worlds[page],'<div id="nums" class="grid levels"></div><p>Пройдено '+p.done+' из 100 · ★ '+totalStars()+'/300<br>Оставь 2 хода для двух звёзд, 5 для трёх.</p>',[...(page?[['‹ Уровни '+(page*20-19)+'–'+page*20,()=>map(page-1)]]:[]),...(page<4?[['Уровни '+(page*20+21)+'–'+(page*20+40)+' ›',()=>map(page+1)]]:[]),['В аквариум',tank]])
- for(let i=page*20;i<page*20+20;i++){let b=document.createElement('button');b.innerHTML=(i+1)+stars(p.stars[i]);b.disabled=i>p.done;if(i<p.done)b.className='green'
+ box(worlds[page],'<div id="nums" class="grid levels"></div><p>'+'Пройдено '+p.stars.filter(Boolean).length+' из 100 · ★ '+totalStars()+'/300<br>Оставь 2 хода для двух звёзд, 5 для трёх.</p>',[...(page?[['‹ Уровни '+(page*20-19)+'–'+page*20,()=>map(page-1)]]:[]),...(page<4?[['Уровни '+(page*20+21)+'–'+(page*20+40)+' ›',()=>map(page+1)]]:[]),['В аквариум',tank]])
+ for(let i=page*20;i<page*20+20;i++){let b=document.createElement('button');b.innerHTML=(i+1)+stars(p.stars[i]);b.disabled=i>p.done;if(p.stars[i])b.className='green'
  b.onclick=()=>{cancelAnimationFrame(raf);closeBox();if(openRound&&i===N)resume();else if(openRound)box('Сменить уровень?','<p>Текущая партия завершится.</p>',[['Начать уровень '+(i+1),()=>start(i)],['Продолжить',resume,'green']]);else start(i)};$('nums').append(b)}
 }
 function settings(){
  if(busy)return
  let isGame=!$('game').hidden
- box(isGame?'Пауза':'Настройки','<div class="reward">'+coin+' '+p.cash+'</div>',[['Продолжить',null,'green'],['Звук '+(p.sound?'включён':'выключен'),()=>{p.sound=!p.sound;save();settings()}],['Эффекты '+(p.fx===false?'выключены':'включены'),()=>{p.fx=p.fx===false;save();settings()}],['Все уровни',map],['Журнал игры',stats],['Реклама и данные',adOptions],...(isGame?[['Начать заново',()=>start(N)],['В аквариум',tank]]:[])])
+ box(isGame?'Пауза':'Настройки','<div class="reward">'+coin+' '+p.cash+'</div>',[['Продолжить',null,'green'],['Звук '+(p.sound?'включён':'выключен'),()=>{p.sound=!p.sound;save();settings()}],['Эффекты '+(p.fx===false?'выключены':'включены'),()=>{p.fx=p.fx===false;save();settings()}],['Все уровни',map],['Журнал игры',stats],...(isGame?[['Начать заново',()=>start(N)],['В аквариум',tank]]:[])])
 }
 $('gear').onclick=$('pause').onclick=settings
 $('play').onclick=()=>{sound(570,810);cancelAnimationFrame(raf);resume()}
 $('home').onclick=()=>{if(!busy)tank()}
 $('shop').onclick=()=>storeItems(false);$('decor').onclick=()=>storeItems(true)
-$('help').onclick=()=>{if(!busy)box('Как играть','<p>Свайпни фишку или нажми на две соседние. Собери три одинаковые в ряд. Разбивай лёд совпадениями на нём.</p><p>4 в ряд — ракета, 5 или угол — бомба. Нажми на них, чтобы взорвать! Смахни два соседних бонуса друг на друга для мощного взрыва. Две бомбы очистят всё поле.</p><p>Бонусы снизу убирают одну фишку, взрывают квадрат или перемешивают поле без потери хода.</p><p>За победы получай монеты и заселяй аквариум.</p>',[['Всё понятно',null,'green']])}
+$('help').onclick=()=>{if(!busy)box('Как играть','<p>Свайпни фишку или нажми на две соседние. Собери три одинаковые в ряд. Выполни все цели до конца ходов.</p><p>Пузырь держит фишку. Собери ряд через неё или вплотную по горизонтали или вертикали. Золотой пузырь лопнет со второго удара.</p><p>Чтобы снять лиану, включи саму фишку в ряд или задень её взрывом.</p><p>Чтобы спасти фишку в песке, собери ряд через неё или вплотную к ней. Число показывает оставшиеся ходы. При нуле песок затвердеет, и понадобятся два удара. Усилители не тратят ход.</p><p>4 в ряд — ракета, 5 или угол — бомба. Нажми на них, чтобы взорвать! Смахни два соседних бонуса друг на друга для мощного взрыва. Две бомбы очистят всё поле.</p><p>Бонусы снизу убирают одну фишку, взрывают квадрат или перемешивают поле без потери хода.</p><p>За победы получай монеты и заселяй аквариум.</p>',[['Всё понятно',null,'green']])}
 for(let i=0;i<27;i++){let b=document.createElement('i'),w=3+rnd(12);b.style.cssText='left:'+rnd(100)+'%;width:'+w+'px;height:'+w+'px;animation-duration:'+(7+rnd(13))+'s;animation-delay:-'+rnd(20)+'s';$('bubbles').append(b)}
 $('supply').onclick=supplies;$('chart').onclick=map
-if(p.round)start(p.round.N,true)
+if(p.round){N=p.round.N;openRound=true}
 tank()
 
 function adOptions(){
