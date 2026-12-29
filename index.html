@@ -1,213 +1,212 @@
-<!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10172c">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Archipelago Games — каталог игр</title>
-  <meta name="description" content="Играй в Маджонг, Шурупчики, Орбиту, Слово внутри и ТЯГУ в браузере или установи «Дуэль Рун» из RuStore.">
-  <link rel="stylesheet" href="./style.css?v=8">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23131e36'/%3E%3Ccircle cx='41' cy='22' r='12' fill='%23ffbf6a'/%3E%3Cpath fill='%2356f0ca' d='M4 43 23 14 33 31 39 26 60 43ZM8 47Q19 43 32 47T56 47V51Q44 55 32 51T8 51Z'/%3E%3C/svg%3E">
-  <style>
-    .routes .info {display:block;padding:14px 16px;margin:0}
-    .routes p {margin-top:3px}
-    .launch-help {margin:14px 0;color:#d3def2;font-size:.94rem;line-height:1.45}
-    .launch-help strong {color:#c0dbff}
-    .routes .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:0 16px 16px}
-    .actions a {grid-area:auto;margin:0;min-width:0;min-height:46px;padding:9px 4px;gap:5px;font-size:.92rem;text-align:center;text-decoration:none;overflow-wrap:anywhere}
-    .actions .browser {background:#c0dbff;color:#092737}
-    .actions .alt {grid-column:1/-1;background:#374565;color:#eff6ff;box-shadow:none}
-    @media (max-width:680px) {
-      .routes .actions {padding:0 10px 12px;gap:6px}
-      .actions a {font-size:.87rem}
-      .actions a svg {display:none}
-      .launch-help {margin:10px 0;font-size:.87rem}
-    }
-    @media (max-width:480px) {
-      .grid {grid-template-columns:minmax(0,1fr)}
-    }
-    .actions a:focus-visible {outline:2px solid #ffbc69;outline-offset:2px}
-    .routes .cover img {object-fit:cover}
-    .routes .cover:focus-visible {outline:3px solid #ffbc69;outline-offset:-4px}
-  </style>
-</head>
-<body>
-  <svg class="icons" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7a2 2 0 0 1 3-1.8l13 7.3a2 2 0 0 1 0 3.6L8 21.1a2 2 0 0 1-3-1.8Z"/></symbol>
-    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
-    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 7l.8 4.4c.5 3.2-2.6 4.1-4.3 2.3L15 16H9l-2.5 2.7c-1.7 1.8-4.8.9-4.3-2.3L3 12c1-5 2-7 5-7Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></symbol>
-    <symbol id="all" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
-    <symbol id="puzzle" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v5h-5a3 3 0 1 0-6 0H3v-5a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z"/></symbol>
-    <symbol id="words" viewBox="0 0 24 24"><path d="M3 19 9 5l6 14M5 15h8M14 5h7m-3.5 0v9"/></symbol>
-    <symbol id="race" viewBox="0 0 24 24"><path d="M4 21V4c6-4 9 4 16 0v11c-7 4-10-4-16 0M4 9c6-4 9 4 16 0M9 3v11m6-9v11"/></symbol>
-    <symbol id="duel" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7ZM14 20l6-6m-2 4 3 3M5 17l4-4M7 19l4-4M4 14l6 6m-4-2-3 3M13 9l4-5 4-1-1 4-5 4"/></symbol>
-  </svg>
-  <main>
-    <header>
-      <h1>
-        <svg class="brand" viewBox="0 0 72 64" aria-hidden="true">
-          <circle cx="45" cy="23" r="15" fill="#ffbc69"/>
-          <path fill="#209eaf" d="m25 44 20-20 22 20Z"/>
-          <path fill="#5cf1c9" d="M3 44 25 10l21 34Z"/>
-          <path fill="#effffb" d="m15 25.5 10-15.5 10 16-8-4.5-3 4.5-3-4Z"/>
-          <path fill="#26b69f" d="M25 29 41 44H15Z"/>
-          <path fill="none" stroke="#62f3d0" stroke-linecap="round" stroke-width="4" d="M6 51q9-4 19 0t20 0 20 0M19 58q7 3 16 1t13-2"/>
-        </svg>
-        <span lang="en">Archipelago <em>Games</em></span>
-      </h1>
-      <span class="count"><svg aria-hidden="true"><use href="#pad"/></svg><span role="status" id="counter">8 игр</span></span>
-    </header>
-    <p class="launch-help">Для запуска без ВК нажмите <strong>«В браузере»</strong>. Прогресс хранится отдельно в этом браузере.<br><strong>Чёрный экран в Playgama?</strong> В меню ВК ⋮ выберите «Открыть в браузере» и запустите игру в Chrome.</p>
-    <div class="filters" role="group" aria-label="Жанры игр" hidden>
-      <button type="button" data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#all"/></svg>Все</button>
-      <button type="button" data-filter="puzzle" aria-pressed="false"><svg aria-hidden="true"><use href="#puzzle"/></svg>Головоломки</button>
-      <button type="button" data-filter="words" aria-pressed="false"><svg aria-hidden="true"><use href="#words"/></svg>Слова</button>
-      <button type="button" data-filter="race" aria-pressed="false"><svg aria-hidden="true"><use href="#race"/></svg>Гонки</button>
-      <button type="button" data-filter="duel" aria-pressed="false"><svg aria-hidden="true"><use href="#duel"/></svg>Дуэли</button>
-    </div>
-    <section class="grid" aria-label="Игры">
-      <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг в ВК"><img src="./art/mahjong.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
-        <div class="info">
-          <h2>Маджонг</h2>
-          <p>Сады императора</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/gardens/index.html" data-game="mahjong" aria-label="Маджонг — играть в браузере">В браузере</a>
-          <a class="cta alt" href="https://playgama.com/sandbox/game/yzrxensp7gbkmd" data-game="mahjong" aria-label="Маджонг в Playgama">Playgama</a>
-        </div>
-      </article>
-      <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики в ВК"><img src="./art/screws.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
-        <div class="info">
-          <h2>Шурупчики</h2>
-          <p>Мастерская винтов</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/screw/index.html" data-game="screws" aria-label="Шурупчики — играть в браузере">В браузере</a>
-          <a class="cta alt" href="https://playgama.com/sandbox/game/vdwdnrs42bjvwn" data-game="screws" aria-label="Шурупчики в Playgama">Playgama</a>
-        </div>
-      </article>
-      <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита в ВК"><img src="./art/orbita.webp" width="1920" height="1080" alt=""></a>
-        <div class="info">
-          <h2>Орбита</h2>
-          <p>Звёздные блоки</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/orbita/index.html" data-game="orbita" aria-label="Орбита — играть в браузере">В браузере</a>
-          <a class="cta alt" href="https://playgama.com/sandbox/game/bzq4dutjy3t6il" data-game="orbita" aria-label="Орбита в Playgama">Playgama</a>
-        </div>
-      </article>
-      <article class="game routes" data-category="words">
-        <a class="cover" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри в ВК"><img src="./art/slovo.webp" width="1920" height="1080" alt="" loading="lazy"></a>
-        <div class="info">
-          <h2>Слово внутри</h2>
-          <p>Составляй слова</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/slovo/index.html" data-game="slovo" aria-label="Слово внутри — играть в браузере">В браузере</a>
-          <a class="cta alt" href="https://playgama.com/sandbox/game/wh7lvtmozuakla" data-game="slovo" aria-label="Слово внутри в Playgama">Playgama</a>
-        </div>
-      </article>
-      <article class="game routes" data-category="race">
-        <a class="cover" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА в ВК"><img src="./art/tyaga.webp" width="1920" height="1080" alt="" loading="lazy"></a>
-        <div class="info">
-          <h2>ТЯГА</h2>
-          <p>Гонки</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/tyaga/index.html" data-game="tyaga" aria-label="ТЯГА — играть в браузере">В браузере</a>
-          <a class="cta alt" href="https://playgama.com/sandbox/game/od23jnl6vqsy72" data-game="tyaga" aria-label="ТЯГА в Playgama">Playgama</a>
-        </div>
-      </article>
-      <a class="game store" href="https://www.rustore.ru/catalog/app/com.slaydergames.runeduel" data-game="runes" data-category="duel">
-        <div class="cover"><img src="./art/runes.webp" width="1920" height="1080" alt="" loading="lazy"></div>
-        <div class="info">
-          <h2>Дуэль Рун</h2>
-          <p>Для Android</p>
-          <span class="cta"><svg aria-hidden="true"><use href="#download"/></svg> <span>Установить <span class="ru">в RuStore</span></span></span>
-        </div>
-      </a>
-      <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство в ВК"><img src="./art/laguna.jpg" alt="" loading="lazy"></a>
-        <div class="info">
-          <h2>Подводное царство</h2>
-          <p>Три в ряд · Аквариумы</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/laguna/index.html" data-game="laguna" aria-label="Подводное царство — играть в браузере">В браузере</a>
-        </div>
-      </article>
-      <article class="game routes" data-category="puzzle">
-        <a class="cover" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья в ВК"><img src="./art/manor.jpg" alt="" loading="lazy"></a>
-        <div class="info">
-          <h2>Тайны старого поместья</h2>
-          <p>Детектив · Поиск предметов</p>
-        </div>
-        <div class="actions">
-          <a class="cta" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
-          <a class="cta browser" href="./play/manor/index.html" data-game="manor" aria-label="Тайны старого поместья — играть в браузере">В браузере</a>
-        </div>
-      </article>
-    </section>
-  </main>
-  <dialog id="pg-launch" aria-labelledby="pg-title" style="margin:auto;padding:20px;width:min(92vw,390px);box-sizing:border-box;background:#15213b;color:white;border:1px solid #506489;border-radius:18px">
-    <h2 id="pg-title" style="font-size:19px"></h2>
-    <p style="margin:12px 0;line-height:1.45">Внутри ВК игра может показать чёрный экран. Попробуйте открыть её в Chrome.</p>
-    <a class="cta" id="pg-chrome">Открыть в Chrome</a>
-    <p style="margin:14px 0;line-height:1.45">Если кнопка не сработала, нажмите ⋮ вверху → «Открыть в браузере». Или скопируйте ссылку и вставьте её в Chrome.</p>
-    <button type="button" id="pg-copy" class="cta" style="background:#c0dbff">Скопировать ссылку</button>
-    <input readonly hidden aria-label="Ссылка на игру" style="width:100%;font-size:16px;padding:8px">
-    <a id="pg-direct" style="display:block;color:#ceebff;text-align:center;padding:14px">Продолжить здесь</a>
-    <button type="button" style="justify-content:center;background:transparent;color:white;border:1px solid #7489ab;border-radius:10px;padding:10px;width:100%">Закрыть</button>
-  </dialog>
-  <script>
-  (() => {
-    const box = document.querySelector('#pg-launch');
-    const ua = navigator.userAgent;
-    if (!box.showModal || !/Android/i.test(ua) ||
-        !(/VKAndroid|VKApp|VKontakte|; wv\b/i.test(ua) || /^https:\/\/([\w-]+\.)*vk\.(com|ru)\//i.test(document.referrer) && !/Chrome\//i.test(ua))) return;
-    const copy = box.querySelector('#pg-copy'), field = box.querySelector('input');
-    const direct = box.querySelector('#pg-direct'), chrome = box.querySelector('#pg-chrome');
-    box.querySelector('button:last-child').onclick = () => box.close();
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(field.value);
-        copy.textContent = 'Ссылка скопирована';
-      } catch {
-        field.hidden = false;
-        field.focus();
-        field.select();
-        copy.textContent = 'Выделите и скопируйте ссылку ниже';
-      }
-    };
-    document.querySelectorAll('.actions a.alt').forEach(link => {
-      const url = new URL(link.href);
-      if (url.origin !== 'https://playgama.com' || !/^\/sandbox\/game\/[a-z0-9]+$/i.test(url.pathname)) return;
-      link.addEventListener('click', e => {
-        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        box.querySelector('h2').textContent = link.closest('article').querySelector('h2').textContent + ' · Playgama';
-        direct.href = field.value = url.href;
-        direct.dataset.game = chrome.dataset.game = link.dataset.game;
-        chrome.href = 'intent://' + url.host + url.pathname + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url.href) + ';end';
-        field.hidden = true;
-        copy.textContent = 'Скопировать ссылку';
-        box.showModal();
-        e.preventDefault();
-      });
-    });
-  })();
-  </script>
-  <script src="./filters.js?v=8"></script>
-  <script src="./metrics.js?v=2"></script>
-</body>
-</html>
-
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10172c">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Archipelago Games — каталог игр</title>
+  <meta name="description" content="Играй в Маджонг, Шурупчики, Орбиту, Слово внутри и ТЯГУ в браузере или установи «Дуэль Рун» из RuStore.">
+  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23131e36'/%3E%3Ccircle cx='41' cy='22' r='12' fill='%23ffbf6a'/%3E%3Cpath fill='%2356f0ca' d='M4 43 23 14 33 31 39 26 60 43ZM8 47Q19 43 32 47T56 47V51Q44 55 32 51T8 51Z'/%3E%3C/svg%3E">
+  <style>
+    .routes .info {display:block;padding:14px 16px;margin:0}
+    .routes p {margin-top:3px}
+    .launch-help {margin:14px 0;color:#d3def2;font-size:.94rem;line-height:1.45}
+    .launch-help strong {color:#c0dbff}
+    .routes .actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto;padding:0 16px 16px}
+    .actions a {grid-area:auto;margin:0;min-width:0;min-height:46px;padding:9px 4px;gap:5px;font-size:.92rem;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+    .actions .browser {background:#c0dbff;color:#092737}
+    .actions .alt {grid-column:1/-1;background:#374565;color:#eff6ff;box-shadow:none}
+    @media (max-width:680px) {
+      .routes .actions {padding:0 10px 12px;gap:6px}
+      .actions a {font-size:.87rem}
+      .actions a svg {display:none}
+      .launch-help {margin:10px 0;font-size:.87rem}
+    }
+    @media (max-width:480px) {
+      .grid {grid-template-columns:minmax(0,1fr)}
+    }
+    .actions a:focus-visible {outline:2px solid #ffbc69;outline-offset:2px}
+    .routes .cover img {object-fit:cover}
+    .routes .cover:focus-visible {outline:3px solid #ffbc69;outline-offset:-4px}
+  </style>
+</head>
+<body>
+  <svg class="icons" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.7a2 2 0 0 1 3-1.8l13 7.3a2 2 0 0 1 0 3.6L8 21.1a2 2 0 0 1-3-1.8Z"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="pad" viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 7l.8 4.4c.5 3.2-2.6 4.1-4.3 2.3L15 16H9l-2.5 2.7c-1.7 1.8-4.8.9-4.3-2.3L3 12c1-5 2-7 5-7Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></symbol>
+    <symbol id="all" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="puzzle" viewBox="0 0 24 24"><path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v5h-5a3 3 0 1 0-6 0H3v-5a3 3 0 1 0 0-6V6a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="words" viewBox="0 0 24 24"><path d="M3 19 9 5l6 14M5 15h8M14 5h7m-3.5 0v9"/></symbol>
+    <symbol id="race" viewBox="0 0 24 24"><path d="M4 21V4c6-4 9 4 16 0v11c-7 4-10-4-16 0M4 9c6-4 9 4 16 0M9 3v11m6-9v11"/></symbol>
+    <symbol id="duel" viewBox="0 0 24 24"><path d="m3 3 4 1 12 13-2 2L4 7ZM14 20l6-6m-2 4 3 3M5 17l4-4M7 19l4-4M4 14l6 6m-4-2-3 3M13 9l4-5 4-1-1 4-5 4"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <h1>
+        <svg class="brand" viewBox="0 0 72 64" aria-hidden="true">
+          <circle cx="45" cy="23" r="15" fill="#ffbc69"/>
+          <path fill="#209eaf" d="m25 44 20-20 22 20Z"/>
+          <path fill="#5cf1c9" d="M3 44 25 10l21 34Z"/>
+          <path fill="#effffb" d="m15 25.5 10-15.5 10 16-8-4.5-3 4.5-3-4Z"/>
+          <path fill="#26b69f" d="M25 29 41 44H15Z"/>
+          <path fill="none" stroke="#62f3d0" stroke-linecap="round" stroke-width="4" d="M6 51q9-4 19 0t20 0 20 0M19 58q7 3 16 1t13-2"/>
+        </svg>
+        <span lang="en">Archipelago <em>Games</em></span>
+      </h1>
+      <span class="count"><svg aria-hidden="true"><use href="#pad"/></svg><span role="status" id="counter">8 игр</span></span>
+    </header>
+    <p class="launch-help">Для запуска без ВК нажмите <strong>«В браузере»</strong>. Прогресс хранится отдельно в этом браузере.<br><strong>Чёрный экран в Playgama?</strong> В меню ВК ⋮ выберите «Открыть в браузере» и запустите игру в Chrome.</p>
+    <div class="filters" role="group" aria-label="Жанры игр" hidden>
+      <button type="button" data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#all"/></svg>Все</button>
+      <button type="button" data-filter="puzzle" aria-pressed="false"><svg aria-hidden="true"><use href="#puzzle"/></svg>Головоломки</button>
+      <button type="button" data-filter="words" aria-pressed="false"><svg aria-hidden="true"><use href="#words"/></svg>Слова</button>
+      <button type="button" data-filter="race" aria-pressed="false"><svg aria-hidden="true"><use href="#race"/></svg>Гонки</button>
+      <button type="button" data-filter="duel" aria-pressed="false"><svg aria-hidden="true"><use href="#duel"/></svg>Дуэли</button>
+    </div>
+    <section class="grid" aria-label="Игры">
+      <article class="game routes" data-category="puzzle">
+        <a class="cover" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг в ВК"><img src="./art/mahjong.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
+        <div class="info">
+          <h2>Маджонг</h2>
+          <p>Сады императора</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54997827" data-game="mahjong" aria-label="Маджонг — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/gardens/index.html" data-game="mahjong" aria-label="Маджонг — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.com/sandbox/game/yzrxensp7gbkmd" data-game="mahjong" aria-label="Маджонг в Playgama">Playgama</a>
+        </div>
+      </article>
+      <article class="game routes" data-category="puzzle">
+        <a class="cover" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики в ВК"><img src="./art/screws.webp" width="1920" height="1080" alt="" fetchpriority="high"></a>
+        <div class="info">
+          <h2>Шурупчики</h2>
+          <p>Мастерская винтов</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54994492" data-game="screws" aria-label="Шурупчики — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/screw/index.html" data-game="screws" aria-label="Шурупчики — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.com/sandbox/game/vdwdnrs42bjvwn" data-game="screws" aria-label="Шурупчики в Playgama">Playgama</a>
+        </div>
+      </article>
+      <article class="game routes" data-category="puzzle">
+        <a class="cover" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита в ВК"><img src="./art/orbita.webp" width="1920" height="1080" alt=""></a>
+        <div class="info">
+          <h2>Орбита</h2>
+          <p>Звёздные блоки</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54997838" data-game="orbita" aria-label="Орбита — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/orbita/index.html" data-game="orbita" aria-label="Орбита — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.com/sandbox/game/bzq4dutjy3t6il" data-game="orbita" aria-label="Орбита в Playgama">Playgama</a>
+        </div>
+      </article>
+      <article class="game routes" data-category="words">
+        <a class="cover" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри в ВК"><img src="./art/slovo.webp" width="1920" height="1080" alt="" loading="lazy"></a>
+        <div class="info">
+          <h2>Слово внутри</h2>
+          <p>Составляй слова</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54997841" data-game="slovo" aria-label="Слово внутри — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/slovo/index.html" data-game="slovo" aria-label="Слово внутри — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.com/sandbox/game/wh7lvtmozuakla" data-game="slovo" aria-label="Слово внутри в Playgama">Playgama</a>
+        </div>
+      </article>
+      <article class="game routes" data-category="race">
+        <a class="cover" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА в ВК"><img src="./art/tyaga.webp" width="1920" height="1080" alt="" loading="lazy"></a>
+        <div class="info">
+          <h2>ТЯГА</h2>
+          <p>Гонки</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54997842" data-game="tyaga" aria-label="ТЯГА — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/tyaga/index.html" data-game="tyaga" aria-label="ТЯГА — играть в браузере">В браузере</a>
+          <a class="cta alt" href="https://playgama.com/sandbox/game/od23jnl6vqsy72" data-game="tyaga" aria-label="ТЯГА в Playgama">Playgama</a>
+        </div>
+      </article>
+      <a class="game store" href="https://www.rustore.ru/catalog/app/com.slaydergames.runeduel" data-game="runes" data-category="duel">
+        <div class="cover"><img src="./art/runes.webp" width="1920" height="1080" alt="" loading="lazy"></div>
+        <div class="info">
+          <h2>Дуэль Рун</h2>
+          <p>Для Android</p>
+          <span class="cta"><svg aria-hidden="true"><use href="#download"/></svg> <span>Установить <span class="ru">в RuStore</span></span></span>
+        </div>
+      </a>
+      <article class="game routes" data-category="puzzle">
+        <a class="cover" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство в ВК"><img src="./art/laguna.jpg" alt="" loading="lazy"></a>
+        <div class="info">
+          <h2>Подводное царство</h2>
+          <p>Три в ряд · Аквариумы</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54997844" data-game="laguna" aria-label="Подводное царство — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/laguna/index.html" data-game="laguna" aria-label="Подводное царство — играть в браузере">В браузере</a>
+        </div>
+      </article>
+      <article class="game routes" data-category="puzzle">
+        <a class="cover" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья в ВК"><img src="./art/manor.jpg" alt="" loading="lazy"></a>
+        <div class="info">
+          <h2>Тайны старого поместья</h2>
+          <p>Детектив · Поиск предметов</p>
+        </div>
+        <div class="actions">
+          <a class="cta" href="https://vk.ru/games/app54994448" data-game="manor" aria-label="Тайны старого поместья — играть в ВК"><svg aria-hidden="true"><use href="#play"/></svg>Играть в ВК</a>
+          <a class="cta browser" href="./play/manor/index.html" data-game="manor" aria-label="Тайны старого поместья — играть в браузере">В браузере</a>
+        </div>
+      </article>
+    </section>
+  </main>
+  <dialog id="pg-launch" aria-labelledby="pg-title" style="margin:auto;padding:20px;width:min(92vw,390px);box-sizing:border-box;background:#15213b;color:white;border:1px solid #506489;border-radius:18px">
+    <h2 id="pg-title" style="font-size:19px"></h2>
+    <p style="margin:12px 0;line-height:1.45">Внутри ВК игра может показать чёрный экран. Попробуйте открыть её в Chrome.</p>
+    <a class="cta" id="pg-chrome">Открыть в Chrome</a>
+    <p style="margin:14px 0;line-height:1.45">Если кнопка не сработала, нажмите ⋮ вверху → «Открыть в браузере». Или скопируйте ссылку и вставьте её в Chrome.</p>
+    <button type="button" id="pg-copy" class="cta" style="background:#c0dbff">Скопировать ссылку</button>
+    <input readonly hidden aria-label="Ссылка на игру" style="width:100%;font-size:16px;padding:8px">
+    <a id="pg-direct" style="display:block;color:#ceebff;text-align:center;padding:14px">Продолжить здесь</a>
+    <button type="button" style="justify-content:center;background:transparent;color:white;border:1px solid #7489ab;border-radius:10px;padding:10px;width:100%">Закрыть</button>
+  </dialog>
+  <script>
+  (() => {
+    const box = document.querySelector('#pg-launch');
+    const ua = navigator.userAgent;
+    if (!box.showModal || !/Android/i.test(ua) ||
+        !(/VKAndroid|VKApp|VKontakte|; wv\b/i.test(ua) || /^https:\/\/([\w-]+\.)*vk\.(com|ru)\//i.test(document.referrer) && !/Chrome\//i.test(ua))) return;
+    const copy = box.querySelector('#pg-copy'), field = box.querySelector('input');
+    const direct = box.querySelector('#pg-direct'), chrome = box.querySelector('#pg-chrome');
+    box.querySelector('button:last-child').onclick = () => box.close();
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        copy.textContent = 'Ссылка скопирована';
+      } catch {
+        field.hidden = false;
+        field.focus();
+        field.select();
+        copy.textContent = 'Выделите и скопируйте ссылку ниже';
+      }
+    };
+    document.querySelectorAll('.actions a.alt').forEach(link => {
+      const url = new URL(link.href);
+      if (url.origin !== 'https://playgama.com' || !/^\/sandbox\/game\/[a-z0-9]+$/i.test(url.pathname)) return;
+      link.addEventListener('click', e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        box.querySelector('h2').textContent = link.closest('article').querySelector('h2').textContent + ' · Playgama';
+        direct.href = field.value = url.href;
+        direct.dataset.game = chrome.dataset.game = link.dataset.game;
+        chrome.href = 'intent://' + url.host + url.pathname + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url.href) + ';end';
+        field.hidden = true;
+        copy.textContent = 'Скопировать ссылку';
+        box.showModal();
+        e.preventDefault();
+      });
+    });
+  })();
+  </script>
+  <script src="./filters.js?v=8"></script>
+  <script src="./metrics.js?v=2"></script>
+</body>
+</html>
