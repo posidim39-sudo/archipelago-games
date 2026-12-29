@@ -338,7 +338,38 @@ button:focus-visible{outline:3px solid #fff4d5;outline-offset:3px}
 #mission{max-width:min(390px,44vw)}#route{font-size:clamp(15px,1.55vw,21px)}
 @media(max-width:620px){#mission{max-width:60vw;min-width:0}#right{top:8px}#right .row{flex-wrap:wrap;justify-content:end;max-width:32vw}#map{margin-top:5px;width:62px;height:62px}#notice{white-space:normal;width:90%;text-align:center;bottom:204px}#pad button{width:15vw;padding:0}#actions{right:6px;left:6px;gap:3px}#actions button{padding:0 6px;font-size:11px}}
 </style>
-</head><body><canvas id="view"></canvas><div id="loading">ТЯГА　/　Подготовка маршрута…</div>
+<style>/* TYAGA mobile driver controls v2 */
+@media (pointer:coarse),(max-width:850px){
+ #hud{
+  --ty-foot:max(10px,env(safe-area-inset-bottom,0px));
+  --ty-left:max(10px,env(safe-area-inset-left,0px));
+  --ty-right:max(10px,env(safe-area-inset-right,0px));
+  --ty-tools:clamp(44px,6.6vmin,52px);
+  --ty-pedal:clamp(60px,10vmin,78px);
+  --ty-rise:calc(var(--ty-foot) + var(--ty-tools) + clamp(10px,2.8vmin,18px));
+ }
+ #hud #actions{scale:1;bottom:var(--ty-foot);right:var(--ty-right);height:var(--ty-tools);align-items:stretch;gap:6px}
+ #hud #actions button{height:100%;min-height:0;min-width:0;flex:1 1 auto;white-space:nowrap;padding:0 clamp(9px,2vw,22px);font-size:clamp(12px,1.6vw,15px);touch-action:none}
+ #hud #pad{bottom:var(--ty-rise);left:var(--ty-left);right:var(--ty-right);gap:clamp(6px,1.3vw,14px);height:var(--ty-pedal);pointer-events:none}
+ #hud #pad button{pointer-events:auto;touch-action:none;box-sizing:border-box;flex:0 1 clamp(52px,15vw,84px);height:100%;min-width:0;padding:0;font-size:clamp(23px,4.5vw,30px)}
+ #hud #drive{bottom:var(--ty-foot);left:var(--ty-left);scale:1;padding:3px 9px}
+ #hud #notice{bottom:calc(var(--ty-rise) + var(--ty-pedal) + 8px);text-align:center;max-width:84vw;white-space:normal}
+}
+@media (max-width:620px){
+ #hud #actions{left:var(--ty-left);gap:clamp(3px,1.2vw,7px);justify-content:center}
+ #hud #actions button{padding:0 4px;font-size:clamp(11px,3.25vw,14px)}
+ #hud #drive{bottom:calc(var(--ty-rise) + var(--ty-pedal) + 8px)}
+ #hud #notice{bottom:calc(var(--ty-rise) + var(--ty-pedal) + 66px)}
+}
+@media (max-width:620px) and (orientation:landscape){
+ #hud{--ty-pedal:clamp(48px,16vh,60px)}
+ #hud #drive{bottom:var(--ty-rise);left:42%;transform:translateX(-50%);width:12vw;padding:2px 3px}
+ #hud #drive #name,#hud #drive small{display:none}
+ #hud #drive #speed{font-size:16px}
+ #hud #drive #gear{font-size:12px}
+ #hud #pad button{flex-basis:13.5vw}
+ #hud #notice{bottom:calc(var(--ty-rise) + var(--ty-pedal) + 6px);max-width:60vw}
+}</style></head><body><canvas id="view"></canvas><div id="loading">ТЯГА　/　Подготовка маршрута…</div>
 <div id="hud" hidden>
 <section id="mission" class="panel"><div class="row"><small id="zone"></small><small id="time" style="margin-left:auto;color:white">00:00</small></div><b id="route"></b><div id="task"></div><div id="risk"></div><div id="starGoals"></div><div id="progress"></div></section>
 <div id="right"><div class="row"><button id="audio" aria-label="Звук"></button><button id="cam" aria-label="Камера"><svg width="20" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5H7L9 2H15L17 5H22V18H2Z"/><circle cx="12" cy="11" r="4"/></svg></button><button id="pause">☰　Меню</button></div><canvas id="map" width="360" height="360"></canvas></div>
